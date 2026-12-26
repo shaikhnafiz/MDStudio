@@ -1,0 +1,390 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    font-size: 16px;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: #fbf7ee;
+    color: #292524;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #d6cfc0 transparent;
+  }
+}
+
+.font-editorial {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+.font-code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Apple macOS-style Squircle Corners */
+.squircle {
+  border-radius: 14px;
+  corner-shape: squircle;
+}
+
+.squircle-sm {
+  border-radius: 10px;
+  corner-shape: squircle;
+}
+
+.squircle-tile {
+  border-radius: 26%;
+  corner-shape: squircle;
+}
+
+/* MarkText / Editorial Seamless WYSIWYG Document Canvas */
+.tiptap-doc {
+  outline: none;
+  font-size: 16px;
+  line-height: 1.75;
+  color: #292524;
+  min-height: 580px;
+}
+
+.tiptap-doc > *:first-child {
+  margin-top: 0;
+}
+
+.tiptap-doc h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #1c1917;
+  margin-top: 1.3em;
+  margin-bottom: 0.55em;
+  letter-spacing: -0.02em;
+}
+
+.tiptap-doc h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #1c1917;
+  margin-top: 1.25em;
+  margin-bottom: 0.5em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid #ebe4d3;
+}
+
+.tiptap-doc h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #292524;
+  margin-top: 1.1em;
+  margin-bottom: 0.45em;
+}
+
+.tiptap-doc h4 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: #44403c;
+  margin-top: 1em;
+  margin-bottom: 0.4em;
+}
+
+.tiptap-doc p {
+  margin-top: 0;
+  margin-bottom: 0.85em;
+}
+
+.tiptap-doc p.is-editor-empty:first-child::before,
+.tiptap-doc .is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #a8a29e;
+  pointer-events: none;
+  height: 0;
+}
+
+.tiptap-doc ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin-bottom: 0.9em;
+}
+
+.tiptap-doc ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-bottom: 0.9em;
+}
+
+.tiptap-doc li {
+  margin-bottom: 0.25em;
+}
+
+.tiptap-doc li p {
+  margin-bottom: 0.2em;
+}
+
+.tiptap-doc blockquote {
+  border-left: 3px solid #d98a0f;
+  padding-left: 1rem;
+  color: #57534e;
+  margin: 1em 0;
+}
+
+.tiptap-doc code {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.875em;
+  background-color: #f1ead8;
+  color: #b45309;
+  padding: 0.12em 0.42em;
+  border-radius: 5px;
+}
+
+.tiptap-doc pre {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  background-color: #f3ede0;
+  border: 1px solid #e5ddc8;
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin: 1em 0;
+  overflow-x: auto;
+  color: #292524;
+}
+
+.tiptap-doc pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.tiptap-doc hr {
+  border: 0;
+  border-top: 1.5px dashed #dcd3be;
+  margin: 1.4em 0;
+}
+
+.tiptap-doc a {
+  color: #b4690e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tiptap-doc table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1.1em 0;
+  table-layout: fixed;
+}
+
+.tiptap-doc th,
+.tiptap-doc td {
+  border: 1px solid #ddd4c0;
+  padding: 0.55rem 0.75rem;
+  vertical-align: top;
+  min-width: 70px;
+}
+
+.tiptap-doc th {
+  background-color: #f3ede0;
+  font-weight: 600;
+  text-align: left;
+  color: #1c1917;
+}
+
+.tiptap-doc td p,
+.tiptap-doc th p {
+  margin-bottom: 0;
+}
+
+.tiptap-doc .selectedCell {
+  background-color: #ecfccb;
+}
+
+/* Ensure inputs inside custom Tiptap NodeViews always show caret and text selection */
+.tiptap-doc input,
+.tiptap-doc textarea {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  caret-color: #1c1917 !important;
+  cursor: text;
+}
+
+.tiptap-doc input::selection,
+.tiptap-doc textarea::selection {
+  background-color: #fde68a !important;
+  color: #1c1917 !important;
+}
+
+/* GitHub-accurate README preview styling (ONLY area with Light / Dark switch) */
+.gh-preview {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  word-wrap: break-word;
+}
+
+.gh-preview h1,
+.gh-preview h2,
+.gh-preview h3,
+.gh-preview h4 {
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 1.25em;
+  margin-bottom: 0.6em;
+}
+
+.gh-preview h1 {
+  font-size: 2em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--gh-border);
+}
+
+.gh-preview h2 {
+  font-size: 1.5em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--gh-border);
+}
+
+.gh-preview h3 {
+  font-size: 1.2em;
+}
+
+.gh-preview p {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
+.gh-preview p[align="center"],
+.gh-preview div[align="center"],
+.gh-preview h1[align="center"],
+.gh-preview h2[align="center"],
+.gh-preview h3[align="center"] {
+  text-align: center;
+}
+
+.gh-preview p[align="right"],
+.gh-preview div[align="right"],
+.gh-preview h1[align="right"],
+.gh-preview h2[align="right"],
+.gh-preview h3[align="right"] {
+  text-align: right;
+}
+
+.gh-preview img {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  margin: 3px 4px;
+}
+
+.gh-preview a {
+  color: var(--gh-link);
+  text-decoration: none;
+}
+
+.gh-preview a:hover {
+  text-decoration: underline;
+}
+
+.gh-preview hr {
+  border: 0;
+  height: 1px;
+  background-color: var(--gh-border);
+  margin: 22px 0;
+}
+
+.gh-preview ul,
+.gh-preview ol {
+  padding-left: 1.75em;
+  margin-bottom: 14px;
+}
+
+.gh-preview ul {
+  list-style-type: disc;
+}
+
+.gh-preview ol {
+  list-style-type: decimal;
+}
+
+.gh-preview li + li {
+  margin-top: 4px;
+}
+
+.gh-preview code {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.875em;
+  padding: 0.15em 0.45em;
+  border-radius: 6px;
+  background-color: var(--gh-code-bg);
+}
+
+.gh-preview pre {
+  padding: 16px;
+  overflow: auto;
+  border-radius: 10px;
+  background-color: var(--gh-code-bg);
+  border: 1px solid var(--gh-border);
+  margin-bottom: 16px;
+}
+
+.gh-preview pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.gh-preview table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.gh-preview table th,
+.gh-preview table td {
+  border: 1px solid var(--gh-border);
+  padding: 10px 14px;
+}
+
+.gh-preview table thead:has(th:empty:first-child:last-child),
+.gh-preview table thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+
+.gh-preview table td[align="center"],
+.gh-preview table th[align="center"] {
+  text-align: center;
+}
+
+.gh-preview blockquote {
+  border-left: 3px solid var(--gh-border);
+  padding-left: 14px;
+  color: var(--gh-muted);
+  margin-bottom: 14px;
+}
+
+.gh-preview sub {
+  font-size: 0.85em;
+  color: var(--gh-muted);
+}
+
+.gh-light {
+  --gh-bg: #ffffff;
+  --gh-fg: #1f2328;
+  --gh-muted: #656d76;
+  --gh-border: #d0d7de;
+  --gh-link: #0969da;
+  --gh-code-bg: #f6f8fa;
+  background-color: var(--gh-bg);
+  color: var(--gh-fg);
+}
+
+.gh-dark {
+  --gh-bg: #0d1117;
+  --gh-fg: #e6edf3;
+  --gh-muted: #8b949e;
+  --gh-border: #30363d;
+  --gh-link: #58a6ff;
+  --gh-code-bg: #161b22;
+  background-color: var(--gh-bg);
+  color: var(--gh-fg);
+}
