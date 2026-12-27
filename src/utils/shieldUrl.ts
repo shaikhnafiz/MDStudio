@@ -147,29 +147,27 @@ export function generateTrayCode(
   if (format === 'markdown' && align === 'left') {
     return rows
       .map((row) => row.map((item) => renderSingleBadge(item, 'markdown')).join(' '))
-      .join('\n\n');
+      .join('  \n');
   }
 
   if (format === 'markdown') {
-    const rowBlocks = rows.map((row) => {
-      const inner = row.map((item) => `  ${renderSingleBadge(item, 'html')}`).join('\n');
-      return `<p align="${align}">\n${inner}\n</p>`;
-    });
-    return rowBlocks.join('\n\n');
+    const innerRows = rows.map((row) =>
+      row.map((item) => `  ${renderSingleBadge(item, 'html')}`).join('\n')
+    );
+    return `<p align="${align}">\n${innerRows.join('\n  <br />\n')}\n</p>`;
   }
 
   if (align === 'left') {
-    return rows
-      .map((row) => `<p>\n${row.map((item) => `  ${renderSingleBadge(item, 'html')}`).join('\n')}\n</p>`)
-      .join('\n\n');
+    const innerRows = rows.map((row) =>
+      row.map((item) => `  ${renderSingleBadge(item, 'html')}`).join('\n')
+    );
+    return `<p>\n${innerRows.join('\n  <br />\n')}\n</p>`;
   }
 
-  return rows
-    .map(
-      (row) =>
-        `<p align="${align}">\n${row.map((item) => `  ${renderSingleBadge(item, 'html')}`).join('\n')}\n</p>`
-    )
-    .join('\n\n');
+  const innerRows = rows.map((row) =>
+    row.map((item) => `  ${renderSingleBadge(item, 'html')}`).join('\n')
+  );
+  return `<p align="${align}">\n${innerRows.join('\n  <br />\n')}\n</p>`;
 }
 
 export function createUid(prefix = 'id'): string {

@@ -426,53 +426,246 @@ function encodeAttrJson(obj: unknown): string {
   return escapeHtml(JSON.stringify(obj));
 }
 
+const SHIELD_URL_REGEX =
+  /^https?:\/\/(?:img\.shields\.io|komarev\.com|badgen\.net|forthebadge\.com|visitor-badge\.laobi\.icu|hits\.seeyoufarm\.com|hits\.sh|custom-icon-badges\.demolab\.com)\b/i;
+
+function isShieldUrl(url: string): boolean {
+  return SHIELD_URL_REGEX.test(url.trim());
+}
+
+function decodeShieldSegment(seg: string): string {
+  try {
+    return decodeURIComponent(seg)
+      .replace(/--/g, '\u0000')
+      .replace(/__/g, '\u0001')
+      .replace(/_/g, ' ')
+      .replace(/\u0000/g, '-')
+      .replace(/\u0001/g, '_');
+  } catch {
+    return seg.replace(/_/g, ' ');
+  }
+}
+
+function parseShieldUrlToItem(src: string, alt: string, linkUrl?: string): ShieldItem {
+  const cleanSrc = src.trim();
+  const cleanAlt = (alt || '').trim();
+  const cleanLink = linkUrl?.trim() || undefined;
+
+  try {
+    const u = new URL(cleanSrc);
+    if (u.hostname.toLowerCase() === 'img.shields.io' && u.pathname.startsWith('/badge/')) {
+      const rawSpec = u.pathname.slice('/badge/'.length).replace(/\.(svg|png)$/i, '');
+      const segments: string[] = [];
+      let buf = '';
+      for (let i = 0; i < rawSpec.length; i++) {
+        if (rawSpec[i] === '-' && rawSpec[i + 1] === '-') {
+          buf += '--';
+          i++;
+        } else if (rawSpec[i] === '-') {
+          segments.push(buf);
+          buf = '';
+        } else {
+          buf += rawSpec[i];
+        }
+      }
+      segments.push(buf);
+
+      const styleParam = (u.searchParams.get('style') || 'for-the-badge') as ShieldItem['style'];
+      const validStyles = new Set(['flat', 'flat-square', 'for-the-badge', 'plastic', 'social']);
+      const style = validStyles.has(styleParam) ? styleParam : 'for-the-badge';
+      const logo = u.searchParams.get('logo') || undefined;
+      const logoColor = u.searchParams.get('logoColor') || undefined;
+      const labelColor = u.searchParams.get('labelColor') || undefined;
+
+      // Skip custom SVG data-URI logos back to directImageUrl so custom uploaded icons never break
+      if (!logo || !logo.startsWith('data:')) {
+        if (segments.length === 3) {
+          const label = decodeShieldSegment(segments[0]);
+          const message = decodeShieldSegment(segments[1]);
+          const color = segments[2] || '65a30d';
+          return {
+            id: createUid('sh'),
+            kind: 'static',
+            title: cleanAlt || (label ? `${label}: ${message}` : message),
+            label,
+            message,
+            color,
+            labelColor,
+            style,
+            logo,
+            logoColor,
+            linkUrl: cleanLink,
+            alt: cleanAlt || undefined,
+          };
+        }
+        if (segments.length === 2) {
+          const message = decodeShieldSegment(segments[0]);
+          const color = segments[1] || '65a30d';
+          return {
+            id: createUid('sh'),
+            kind: 'static',
+            title: cleanAlt || message,
+            label: '',
+            message,
+            color,
+            labelColor,
+            style,
+            logo,
+            logoColor,
+            linkUrl: cleanLink,
+            alt: cleanAlt || undefined,
+          };
+        }
+      }
+    }
+  } catch {
+    // Fall back to directImageUrl
+  }
+
+  return {
+    id: createUid('sh'),
+    kind: 'dynamic-custom',
+    title: cleanAlt || 'Badge',
+    label: cleanAlt || 'Badge',
+    message: '',
+    color: '65a30d',
+    style: 'for-the-badge',
+    directImageUrl: cleanSrc,
+    alt: cleanAlt || 'Badge',
+    linkUrl: cleanLink,
+  };
+}
+
+function extractTagAttr(attrs: string, name: string): string {
+  const regex = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i');
+  const m = attrs.match(regex);
+  return m ? (m[1] ?? m[2] ?? '') : '';
+}
+
 function extractShieldsFromSnippet(snippet: string): ShieldItem[] {
   const results: ShieldItem[] = [];
-  const imgRegex = /<img\s+[^>]*src="([^"]+)"[^>]*alt="([^"]*)"[^>]*\/?>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = imgRegex.exec(snippet)) !== null) {
-    const src = match[1];
-    const alt = match[2] || 'Badge';
-    results.push({
-      id: createUid('sh'),
-      kind: 'dynamic-custom',
-      title: alt,
-      label: alt,
-      message: '',
-      color: '65a30d',
-      style: 'for-the-badge',
-      directImageUrl: src,
-      alt,
-    });
-  }
-  if (results.length > 0) return results;
+  const tokenRegex =
+    /<br\s*\/?>|  \r?\n|<a\b([^>]*)>\s*<img\b([^>]*)>\s*<\/a>|<img\b([^>]*)>|\[!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gi;
 
-  const mdRegex = /!\[([^\]]*)\]\((https:\/\/img\.shields\.io[^)]+|https:\/\/komarev\.com[^)]+)\)/gi;
-  while ((match = mdRegex.exec(snippet)) !== null) {
-    results.push({
-      id: createUid('sh'),
-      kind: 'dynamic-custom',
-      title: match[1] || 'Badge',
-      label: match[1] || 'Badge',
-      message: '',
-      color: '65a30d',
-      style: 'for-the-badge',
-      directImageUrl: match[2],
-      alt: match[1] || 'Badge',
-    });
+  let match: RegExpExecArray | null;
+  while ((match = tokenRegex.exec(snippet)) !== null) {
+    const raw = match[0];
+    if (/^<br/i.test(raw) || /^  \r?\n$/.test(raw)) {
+      if (results.length > 0 && results[results.length - 1].kind !== 'break') {
+        results.push({
+          id: createUid('brk'),
+          kind: 'break',
+          title: 'Row Break',
+          label: '',
+          message: '',
+          color: '',
+          style: 'for-the-badge',
+        });
+      }
+      continue;
+    }
+
+    if (match[1] !== undefined && match[2] !== undefined) {
+      const href = extractTagAttr(match[1], 'href');
+      const src = extractTagAttr(match[2], 'src');
+      const alt = extractTagAttr(match[2], 'alt');
+      if (src && isShieldUrl(src)) {
+        results.push(parseShieldUrlToItem(src, alt, href));
+      }
+      continue;
+    }
+
+    if (match[3] !== undefined) {
+      const src = extractTagAttr(match[3], 'src');
+      const alt = extractTagAttr(match[3], 'alt');
+      if (src && isShieldUrl(src)) {
+        results.push(parseShieldUrlToItem(src, alt));
+      }
+      continue;
+    }
+
+    if (match[5] !== undefined && match[6] !== undefined) {
+      const alt = match[4] || '';
+      const src = match[5];
+      const href = match[6];
+      if (isShieldUrl(src)) {
+        results.push(parseShieldUrlToItem(src, alt, href));
+      }
+      continue;
+    }
+
+    if (match[8] !== undefined) {
+      const alt = match[7] || '';
+      const src = match[8];
+      if (isShieldUrl(src)) {
+        results.push(parseShieldUrlToItem(src, alt));
+      }
+    }
+  }
+
+  while (results.length > 0 && results[results.length - 1].kind === 'break') {
+    results.pop();
   }
   return results;
+}
+
+function snippetIsOnlyShields(snippet: string): boolean {
+  const tokenRegex =
+    /<br\s*\/?>|<a\b[^>]*>\s*<img\b([^>]*)>\s*<\/a>|<img\b([^>]*)>|\[!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)\]\([^)\s]+(?:\s+"[^"]*")?\)|!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gi;
+  let foundShield = false;
+  let match: RegExpExecArray | null;
+  while ((match = tokenRegex.exec(snippet)) !== null) {
+    const imgAttrs = match[1] ?? match[2];
+    if (imgAttrs !== undefined) {
+      const src = extractTagAttr(imgAttrs, 'src');
+      if (!src || !isShieldUrl(src)) return false;
+      foundShield = true;
+    } else if (match[3] || match[4]) {
+      const src = match[3] || match[4];
+      if (!isShieldUrl(src)) return false;
+      foundShield = true;
+    }
+  }
+  if (!foundShield) return false;
+
+  const leftover = snippet
+    .replace(tokenRegex, '')
+    .replace(/<\/?p(?:\s+[^>]*)?>/gi, '')
+    .replace(/&nbsp;|[·•|,\s]/gi, '');
+  return leftover.length === 0;
 }
 
 export function markdownToTiptapHtml(markdown: string): string {
   if (!markdown.trim()) return '<p></p>';
 
-  let transformed = markdown.replace(
-    /(?:^|\n)((?:- \[?!\[[^\]]*\]\((?:https:\/\/img\.shields\.io|https:\/\/komarev\.com)[^)]+\)[^\n]*\n?)+)/g,
+  // Protect fenced code blocks from HTML/badge rewriting
+  const codeBlocks: string[] = [];
+  let transformed = markdown.replace(/```[\s\S]*?```/g, (block) => {
+    const token = `@@MDSTUDIO_CODE_BLOCK_${codeBlocks.length}@@`;
+    codeBlocks.push(block);
+    return token;
+  });
+
+  transformed = transformed.replace(
+    /(?:^|\n)((?:[ \t]*[-*][ \t]+(?:<!---|<!--.*?-->)?(?:\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)|!\[[^\]]*\]\([^)]+\)|<a\b[^>]*>\s*<img\b[^>]*>\s*<\/a>|<img\b[^>]*>)[ \t]*(?:\n|$))+)/g,
     (full, listBlock) => {
       const shields = extractShieldsFromSnippet(listBlock);
-      if (shields.length > 0) {
+      if (shields.length > 0 && shields.some((s) => s.kind !== 'break')) {
         return `\n<div data-type="shield-row" data-align="stack" data-format="markdown" data-items="${encodeAttrJson(shields)}"></div>\n`;
+      }
+      return full;
+    }
+  );
+
+  transformed = transformed.replace(
+    /<div\s+align="(left|center|right)"[^>]*>([\s\S]*?)<\/div>/gi,
+    (full, alignAttr, inner) => {
+      if (/<table\b/i.test(inner)) return full;
+      if (snippetIsOnlyShields(inner)) {
+        const shields = extractShieldsFromSnippet(inner);
+        if (shields.length > 0) {
+          return `<div data-type="shield-row" data-align="${alignAttr.toLowerCase()}" data-format="markdown" data-items="${encodeAttrJson(shields)}"></div>`;
+        }
       }
       return full;
     }
@@ -481,7 +674,7 @@ export function markdownToTiptapHtml(markdown: string): string {
   transformed = transformed.replace(
     /<p(?:\s+align="(left|center|right)")?>([\s\S]*?)<\/p>/gi,
     (full, alignAttr, inner) => {
-      if (inner.includes('img.shields.io') || inner.includes('komarev.com')) {
+      if (snippetIsOnlyShields(inner)) {
         const shields = extractShieldsFromSnippet(inner);
         if (shields.length > 0) {
           const align = (alignAttr || 'center').toLowerCase();
@@ -569,6 +762,52 @@ export function markdownToTiptapHtml(markdown: string): string {
       }
       return full;
     }
+  );
+
+  // Convert standalone Markdown/inline shield lines (without <p align="...">) into editable ShieldRows
+  const rawLines = transformed.split(/\r?\n/);
+  const rebuiltLines: string[] = [];
+  let pendingBadgeLines: string[] = [];
+
+  const flushBadgeLines = () => {
+    if (pendingBadgeLines.length === 0) return;
+    const joined = pendingBadgeLines.join('\n');
+    const shields = extractShieldsFromSnippet(joined);
+    if (shields.length > 0 && shields.some((s) => s.kind !== 'break')) {
+      rebuiltLines.push(
+        `<div data-type="shield-row" data-align="left" data-format="markdown" data-items="${encodeAttrJson(shields)}"></div>`
+      );
+    } else {
+      rebuiltLines.push(...pendingBadgeLines);
+    }
+    pendingBadgeLines = [];
+  };
+
+  for (const line of rawLines) {
+    const trimmed = line.trim();
+    if (
+      trimmed &&
+      !trimmed.startsWith('<div data-type=') &&
+      !trimmed.startsWith('<p') &&
+      !trimmed.startsWith('</p') &&
+      !trimmed.startsWith('<table') &&
+      !trimmed.startsWith('</table') &&
+      !trimmed.startsWith('<tr') &&
+      !trimmed.startsWith('<td') &&
+      snippetIsOnlyShields(line)
+    ) {
+      pendingBadgeLines.push(line);
+    } else {
+      flushBadgeLines();
+      rebuiltLines.push(line);
+    }
+  }
+  flushBadgeLines();
+  transformed = rebuiltLines.join('\n');
+
+  transformed = transformed.replace(
+    /@@MDSTUDIO_CODE_BLOCK_(\d+)@@/g,
+    (_m, idxStr) => codeBlocks[Number(idxStr)] || ''
   );
 
   return marked.parse(transformed, { async: false, gfm: true }) as string;
