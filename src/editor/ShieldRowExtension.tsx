@@ -9,17 +9,29 @@ import {
   ChevronRight,
   CornerDownLeft,
   List,
+  Pencil,
   X,
 } from 'lucide-react';
-import { Alignment, ShieldItem } from '../types/studio';
-import { buildShieldImageUrl, createUid } from '../utils/shieldUrl';
+import { CustomColorPicker } from '../components/ui/CustomColorPicker';
+import { CustomSelect, SelectOption } from '../components/ui/CustomSelect';
 import { CustomTooltip } from '../components/ui/CustomTooltip';
+import { SimpleIconPicker } from '../components/ui/SimpleIconPicker';
+import { Alignment, ShieldItem, ShieldStyle } from '../types/studio';
+import { buildShieldImageUrl, createUid } from '../utils/shieldUrl';
 
 interface RowBucket {
   rowIndex: number;
   breakItemId: string | null;
   items: { item: ShieldItem; flatIndex: number }[];
 }
+
+const STYLE_OPTIONS: SelectOption[] = [
+  { value: 'for-the-badge', label: 'For The Badge' },
+  { value: 'flat-square', label: 'Flat Square' },
+  { value: 'flat', label: 'Flat' },
+  { value: 'plastic', label: 'Plastic' },
+  { value: 'social', label: 'Social' },
+];
 
 function groupIntoRowBuckets(items: ShieldItem[]): RowBucket[] {
   const buckets: RowBucket[] = [{ rowIndex: 0, breakItemId: null, items: [] }];
@@ -45,8 +57,12 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
 }) => {
   const items = (node.attrs.items as ShieldItem[]) || [];
   const align = (node.attrs.align as Alignment) || 'center';
-  const [dragFlatIdx, setDragFlatIdx] = useState<number | null>(null);
+
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [hoverTargetId, setHoverTargetId] = useState<string | null>(null);
   const [dropTargetRow, setDropTargetRow] = useState<number | null>(null);
+  const [editingDraft, setEditingDraft] = useState<ShieldItem | null>(null);
+  const [, setLucideTick] = useState(0);
 
   const buckets = groupIntoRowBuckets(items);
 
@@ -59,6 +75,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
   };
 
   const removeSingleShield = (id: string) => {
+    if (editingDraft?.id === id) setEditingDraft(null);
     commitItems(items.filter((i) => i.id !== id));
   };
 
@@ -71,12 +88,29 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
     commitItems(next);
   };
 
-  const moveShieldToRow = (sourceFlatIndex: number, targetRowIndex: number) => {
-    if (sourceFlatIndex < 0 || sourceFlatIndex >= items.length) return;
+  const moveShieldBeforeTarget = (sourceId: string, targetId: string) => {
+    if (sourceId === targetId) return;
+    const sourceIdx = items.findIndex((i) => i.id === sourceId);
+    if (sourceIdx === -1) return;
     const next = [...items];
-    const [moved] = next.splice(sourceFlatIndex, 1);
+    const [moved] = next.splice(sourceIdx, 1);
+    const targetIdx = next.findIndex((i) => i.id === targetId);
+    if (targetIdx === -1) {
+      next.push(moved);
+    } else {
+      // Insert after target if dragging rightward from earlier in same row, else before
+      const insertPos = sourceIdx <= targetIdx ? targetIdx + 1 : targetIdx;
+      next.splice(insertPos, 0, moved);
+    }
+    commitItems(next);
+  };
 
-    // Recompute break positions after removal
+  const moveShieldToRow = (sourceId: string, targetRowIndex: number) => {
+    const sourceIdx = items.findIndex((i) => i.id === sourceId);
+    if (sourceIdx === -1) return;
+    const next = [...items];
+    const [moved] = next.splice(sourceIdx, 1);
+
     const breakIndices: number[] = [];
     next.forEach((it, idx) => {
       if (it.kind === 'break') breakIndices.push(idx);
@@ -87,27 +121,12 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
       const insertAt = firstBreak !== undefined ? firstBreak : next.length;
       next.splice(insertAt, 0, moved);
     } else {
-      const breakIdx = breakIndices[targetRowIndex - 1];
       const nextBreakIdx = breakIndices[targetRowIndex];
-      const insertAt =
-        nextBreakIdx !== undefined
-          ? nextBreakIdx
-          : breakIdx !== undefined
-            ? next.length
-            : next.length;
+      const insertAt = nextBreakIdx !== undefined ? nextBreakIdx : next.length;
       next.splice(insertAt, 0, moved);
     }
 
     commitItems(next);
-  };
-
-  const handleReorderOverBadge = (targetFlatIdx: number) => {
-    if (dragFlatIdx === null || dragFlatIdx === targetFlatIdx) return;
-    const next = [...items];
-    const [moved] = next.splice(dragFlatIdx, 1);
-    next.splice(targetFlatIdx, 0, moved);
-    setDragFlatIdx(targetFlatIdx);
-    updateAttributes({ items: next });
   };
 
   const addBreak = () => {
@@ -127,6 +146,23 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
     });
   };
 
+  const handleSaveEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingDraft) return;
+    const updatedTitle =
+      editingDraft.kind === 'static'
+        ? editingDraft.label
+          ? `${editingDraft.label}: ${editingDraft.message}`
+          : editingDraft.message
+        : editingDraft.title;
+    commitItems(
+      items.map((it) =>
+        it.id === editingDraft.id ? { ...editingDraft, title: updatedTitle } : it
+      )
+    );
+    setEditingDraft(null);
+  };
+
   const justifyCls =
     align === 'center'
       ? 'justify-center'
@@ -134,12 +170,19 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
         ? 'justify-end'
         : 'justify-start';
 
+  const inputCls =
+    'squircle-sm w-full border border-[#DDD4C0] bg-white px-3 py-1.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#D98A0F] focus:outline-none focus:ring-2 focus:ring-[#F6A612]/25';
+
   return (
-    <NodeViewWrapper className="group relative my-3">
+    <NodeViewWrapper
+      contentEditable={false}
+      onClick={(e: React.MouseEvent) => e.stopPropagation()}
+      className="group relative my-4"
+    >
       {/* Zero-Gap Absolute Floating Pill Bar */}
       <div
         className={`absolute -top-9 left-1/2 z-30 -translate-x-1/2 transition-opacity ${
-          selected
+          selected || editingDraft
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100'
         }`}
@@ -218,12 +261,13 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
 
       {/* Shield Rows Container */}
       <div
-        className={`squircle space-y-2 px-2.5 py-1.5 transition ${
-          selected ? 'bg-[#FAF5E8] ring-1 ring-[#D98A0F]/45' : 'hover:bg-[#FAF5E8]/70'
+        className={`squircle space-y-2 px-2.5 py-2 transition ${
+          selected || editingDraft
+            ? 'bg-[#FAF5E8] ring-1 ring-[#D98A0F]/45'
+            : 'hover:bg-[#FAF5E8]/70'
         }`}
       >
         {align === 'stack' ? (
-          /* Vertical List Mode */
           <div className="flex flex-col items-start gap-2 pl-2">
             {items.map((item, flatIdx) => {
               if (item.kind === 'break') return null;
@@ -233,24 +277,51 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                   draggable
                   onDragStart={(e) => {
                     e.stopPropagation();
-                    setDragFlatIdx(flatIdx);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', item.id);
+                    setDraggedId(item.id);
                   }}
                   onDragOver={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    handleReorderOverBadge(flatIdx);
+                    setHoverTargetId(item.id);
                   }}
-                  onDragEnd={() => setDragFlatIdx(null)}
-                  className="group/badge relative flex cursor-grab items-center gap-2 active:cursor-grabbing"
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const srcId = draggedId || e.dataTransfer.getData('text/plain');
+                    if (srcId) moveShieldBeforeTarget(srcId, item.id);
+                    setDraggedId(null);
+                    setHoverTargetId(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedId(null);
+                    setHoverTargetId(null);
+                  }}
+                  className={`group/badge relative flex cursor-grab items-center gap-2 rounded-lg px-1 py-0.5 active:cursor-grabbing ${
+                    hoverTargetId === item.id && draggedId !== item.id
+                      ? 'ring-2 ring-[#D98A0F]'
+                      : ''
+                  }`}
                 >
-                  <span className="text-sm font-bold text-[#65A30D]">•</span>
+                  <span className="text-sm font-bold text-[#B4690E]">•</span>
                   <img
                     src={buildShieldImageUrl(item)}
                     alt={item.title}
                     className="max-h-8 select-none"
                     draggable={false}
                   />
-                  <div className="hidden items-center gap-0.5 rounded-full border border-[#DFD6BF] bg-[#FCF9F0] px-1 py-0.5 shadow-xs group-hover/badge:flex">
+                  <div className="hidden items-center gap-0.5 rounded-full border border-[#DFD6BF] bg-[#FCF9F0] px-1.5 py-0.5 shadow-xs group-hover/badge:flex">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingDraft({ ...item });
+                      }}
+                      className="rounded-full p-0.5 text-[#B4690E] hover:bg-[#FEF3C7]"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
                     <button
                       type="button"
                       onClick={(e) => {
@@ -289,7 +360,6 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
             })}
           </div>
         ) : (
-          /* Row-by-Row Horizontal Mode with Cross-Row Drag & Drop */
           buckets.map((bucket) => (
             <div key={bucket.rowIndex}>
               {bucket.breakItemId && (
@@ -316,15 +386,17 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                 onDrop={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  if (dragFlatIdx !== null) {
-                    moveShieldToRow(dragFlatIdx, bucket.rowIndex);
+                  const srcId = draggedId || e.dataTransfer.getData('text/plain');
+                  if (srcId) {
+                    moveShieldToRow(srcId, bucket.rowIndex);
                   }
-                  setDragFlatIdx(null);
+                  setDraggedId(null);
+                  setHoverTargetId(null);
                   setDropTargetRow(null);
                 }}
-                className={`flex min-h-[42px] flex-wrap items-center gap-2 rounded-lg px-2 py-1 transition ${justifyCls} ${
+                className={`flex min-h-[44px] flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 transition ${justifyCls} ${
                   dropTargetRow === bucket.rowIndex
-                    ? 'bg-[#ECFCCB]/60 ring-1 ring-dashed ring-[#65A30D]'
+                    ? 'bg-[#FEF3C7]/70 ring-1 ring-dashed ring-[#D98A0F]'
                     : bucket.items.length === 0
                       ? 'border border-dashed border-[#D6CFC2] bg-[#FCF9F0]/60'
                       : ''
@@ -341,18 +413,37 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                       draggable
                       onDragStart={(e) => {
                         e.stopPropagation();
-                        setDragFlatIdx(flatIndex);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', item.id);
+                        setDraggedId(item.id);
                       }}
                       onDragOver={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        handleReorderOverBadge(flatIndex);
-                      }}
-                      onDragEnd={() => {
-                        setDragFlatIdx(null);
+                        setHoverTargetId(item.id);
                         setDropTargetRow(null);
                       }}
-                      className="group/badge relative inline-flex cursor-grab items-center active:cursor-grabbing"
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const srcId = draggedId || e.dataTransfer.getData('text/plain');
+                        if (srcId) {
+                          moveShieldBeforeTarget(srcId, item.id);
+                        }
+                        setDraggedId(null);
+                        setHoverTargetId(null);
+                        setDropTargetRow(null);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedId(null);
+                        setHoverTargetId(null);
+                        setDropTargetRow(null);
+                      }}
+                      className={`group/badge relative inline-flex cursor-grab items-center rounded-md transition active:cursor-grabbing ${
+                        hoverTargetId === item.id && draggedId !== item.id
+                          ? 'ring-2 ring-[#D98A0F] ring-offset-2'
+                          : ''
+                      } ${draggedId === item.id ? 'opacity-45' : ''}`}
                     >
                       <img
                         src={buildShieldImageUrl(item)}
@@ -361,8 +452,19 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                         draggable={false}
                       />
 
-                      {/* Hover Quick Controls: Move Back / Forward / Remove Cross */}
-                      <div className="absolute -right-1.5 -top-2.5 hidden items-center gap-0.5 rounded-full border border-[#DFD6BF] bg-[#FCF9F0] px-1 py-0.5 shadow-sm group-hover/badge:flex">
+                      {/* Hover Quick Controls: Edit / Back / Forward / Remove */}
+                      <div className="absolute -right-1.5 -top-3 hidden items-center gap-0.5 rounded-full border border-[#DFD6BF] bg-[#FCF9F0] px-1.5 py-0.5 shadow-sm group-hover/badge:flex">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingDraft({ ...item });
+                          }}
+                          title="Edit shield"
+                          className="rounded-full p-0.5 text-[#B4690E] hover:bg-[#FEF3C7]"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
                         <button
                           type="button"
                           onClick={(e) => {
@@ -403,6 +505,132 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
             </div>
           ))
         )}
+
+        {/* Inline Edit Shield Panel */}
+        {editingDraft && (
+          <form
+            onSubmit={handleSaveEdit}
+            onMouseDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            onPaste={(e) => e.stopPropagation()}
+            className="squircle mt-3 space-y-3 border border-[#D98A0F]/45 bg-[#FCF9F0] p-4 shadow-sm"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-bold text-[#90620A]">Edit Shield</span>
+                <img
+                  src={buildShieldImageUrl(editingDraft)}
+                  alt="Preview"
+                  className="max-h-7"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingDraft(null)}
+                className="text-xs font-semibold text-[#78716C] hover:text-[#1C1917]"
+              >
+                Cancel
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {editingDraft.kind === 'static' ? (
+                <>
+                  <input
+                    type="text"
+                    value={editingDraft.label}
+                    onChange={(e) =>
+                      setEditingDraft({ ...editingDraft, label: e.target.value })
+                    }
+                    placeholder="Label"
+                    className={inputCls}
+                  />
+                  <input
+                    type="text"
+                    value={editingDraft.message}
+                    onChange={(e) =>
+                      setEditingDraft({ ...editingDraft, message: e.target.value })
+                    }
+                    placeholder="Message"
+                    className={inputCls}
+                  />
+                </>
+              ) : (
+                <>
+                  <input
+                    type="text"
+                    value={editingDraft.dynamicTarget || ''}
+                    onChange={(e) =>
+                      setEditingDraft({ ...editingDraft, dynamicTarget: e.target.value })
+                    }
+                    placeholder="owner/repo or username"
+                    className={inputCls}
+                  />
+                  <input
+                    type="text"
+                    value={editingDraft.customLabel || ''}
+                    onChange={(e) =>
+                      setEditingDraft({ ...editingDraft, customLabel: e.target.value })
+                    }
+                    placeholder="Custom label"
+                    className={inputCls}
+                  />
+                </>
+              )}
+
+              <CustomColorPicker
+                compact
+                value={editingDraft.color || 'd98a0f'}
+                onChange={(hex) => setEditingDraft({ ...editingDraft, color: hex })}
+              />
+
+              <CustomSelect
+                compact
+                value={editingDraft.style}
+                options={STYLE_OPTIONS}
+                onChange={(v) =>
+                  setEditingDraft({ ...editingDraft, style: v as ShieldStyle })
+                }
+              />
+
+              {!editingDraft.directImageUrl && (
+                <div className="sm:col-span-2">
+                  <SimpleIconPicker
+                    value={editingDraft.logo || ''}
+                    onChange={(slug) => setEditingDraft({ ...editingDraft, logo: slug })}
+                    onLucideLoaded={() => setLucideTick((t) => t + 1)}
+                  />
+                </div>
+              )}
+
+              <input
+                type="url"
+                value={editingDraft.linkUrl || ''}
+                onChange={(e) =>
+                  setEditingDraft({ ...editingDraft, linkUrl: e.target.value })
+                }
+                placeholder="Click link URL (optional)"
+                className={`${inputCls} sm:col-span-2`}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingDraft(null)}
+                className="squircle-sm border border-[#DDD4C0] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#57534E] hover:bg-[#F5EFE0]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="squircle-sm border border-[#7A5006] border-b-[3px] bg-gradient-to-b from-[#F6A612] to-[#A86F0B] px-4 py-1.5 text-sm font-bold text-white"
+              >
+                Save Shield
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </NodeViewWrapper>
   );
@@ -412,7 +640,7 @@ export const ShieldRowExtension = Node.create({
   name: 'shieldRow',
   group: 'block',
   atom: true,
-  draggable: true,
+  draggable: false,
 
   addAttributes() {
     return {
@@ -460,8 +688,11 @@ export const ShieldRowExtension = Node.create({
       stopEvent: ({ event }) => {
         const target = event.target as HTMLElement | null;
         if (!target) return false;
-        return Boolean(target.closest('button, input, [draggable="true"]'));
+        return Boolean(
+          target.closest('button, input, textarea, select, form, [draggable="true"]')
+        );
       },
+      ignoreMutation: () => true,
     });
   },
 });

@@ -86,6 +86,33 @@ function chunk<T>(arr: T[], size: number): T[][] {
   return res;
 }
 
+function serializeInlineHtml(nodes?: JSONContent[]): string {
+  if (!nodes) return '';
+  return nodes
+    .map((node) => {
+      if (node.type === 'hardBreak') return '<br />';
+      if (node.type !== 'text') return '';
+      let text = escapeHtml(node.text || '');
+      const marks = node.marks || [];
+      for (const mark of marks) {
+        if (mark.type === 'code') {
+          text = `<code>${text}</code>`;
+        } else if (mark.type === 'bold') {
+          text = `<strong>${text}</strong>`;
+        } else if (mark.type === 'italic') {
+          text = `<em>${text}</em>`;
+        } else if (mark.type === 'strike') {
+          text = `<del>${text}</del>`;
+        } else if (mark.type === 'link') {
+          const href = escapeHtml(mark.attrs?.href || '#');
+          text = `<a href="${href}">${text}</a>`;
+        }
+      }
+      return text;
+    })
+    .join('');
+}
+
 function serializeInlineContent(nodes?: JSONContent[]): string {
   if (!nodes) return '';
   return nodes
@@ -130,6 +157,7 @@ function serializeImageGridAttrs(attrs: Record<string, unknown>): string {
   const layout = (attrs.layout as ImageGridLayout) || '2-col';
   const mode = (attrs.mode as ImageGridMode) || 'html-table';
   const align = (attrs.align as 'left' | 'center') || 'center';
+  const width = (attrs.width as string) || '100%';
   const showCaptions = attrs.showCaptions !== false;
   const slots = (attrs.slots as ImageSlot[]) || [];
 
@@ -179,7 +207,7 @@ function serializeImageGridAttrs(attrs: Record<string, unknown>): string {
     if (!slot) return '';
     const src = resolveSrc(slot, 1);
     const alt = resolveAlt(slot, 1);
-    const imgHtml = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" width="100%" />`;
+    const imgHtml = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" width="${escapeHtml(width)}" />`;
     const cap =
       showCaptions && slot.caption?.trim()
         ? `\n  <br /><sub><b>${escapeHtml(slot.caption.trim())}</b></sub>`
@@ -195,7 +223,7 @@ function serializeImageGridAttrs(attrs: Record<string, unknown>): string {
       const tds = row
         .map((slot, cIdx) => {
           const slotNum = rIdx * cols + cIdx + 1;
-          const img = `<img src="${escapeHtml(resolveSrc(slot, slotNum))}" alt="${escapeHtml(resolveAlt(slot, slotNum))}" width="100%" />`;
+          const img = `<img src="${escapeHtml(resolveSrc(slot, slotNum))}" alt="${escapeHtml(resolveAlt(slot, slotNum))}" width="${escapeHtml(width)}" />`;
           const cap =
             showCaptions && slot.caption?.trim()
               ? `\n  <br /><sub><b>${escapeHtml(slot.caption.trim())}</b></sub>`
@@ -316,22 +344,26 @@ export function serializeTiptapToMarkdown(doc: JSONContent): string {
       case 'heading': {
         const level = Number(node.attrs?.level || 1);
         const align = (node.attrs?.textAlign as string) || 'left';
-        const text = serializeInlineContent(node.content);
-        if (!text.trim()) break;
         if (align === 'center' || align === 'right') {
-          parts.push(`<h${level} align="${align}">${text}</h${level}>`);
+          const htmlText = serializeInlineHtml(node.content);
+          if (!htmlText.trim()) break;
+          parts.push(`<h${level} align="${align}">${htmlText}</h${level}>`);
         } else {
+          const text = serializeInlineContent(node.content);
+          if (!text.trim()) break;
           parts.push(`${'#'.repeat(level)} ${text}`);
         }
         break;
       }
       case 'paragraph': {
         const align = (node.attrs?.textAlign as string) || 'left';
-        const text = serializeInlineContent(node.content);
-        if (!text.trim()) break;
         if (align === 'center' || align === 'right') {
-          parts.push(`<p align="${align}">\n  ${text}\n</p>`);
+          const htmlText = serializeInlineHtml(node.content);
+          if (!htmlText.trim()) break;
+          parts.push(`<p align="${align}">\n  ${htmlText}\n</p>`);
         } else {
+          const text = serializeInlineContent(node.content);
+          if (!text.trim()) break;
           parts.push(text);
         }
         break;
@@ -456,22 +488,46 @@ export function markdownToTiptapHtml(markdown: string): string {
           return `<div data-type="shield-row" data-align="${align}" data-format="markdown" data-items="${encodeAttrJson(shields)}"></div>`;
         }
       }
-      // Single image <p align="center"><img .../></p> -> 1-col imageGrid
-      const singleImg = inner.match(/<img\s+[^>]*src="([^"]*)"[^>]*alt="([^"]*)"/i);
+      // Single image <p align="center"><img .../></p> -> 1-col imageGrid (preserving width!)
+      const singleImg = inner.match(/<img\s+[^>]*src="([^"]*)"[^>]*>/i);
       if (singleImg && !inner.includes('<a ')) {
+        const altMatch = singleImg[0].match(/alt="([^"]*)"/i);
+        const widthMatch = singleImg[0].match(/width="([^"]*)"/i);
         const capMatch = inner.match(/<sub>(?:<b>)?([\s\S]*?)(?:<\/b>)?<\/sub>/i);
-        const rawSrc = singleImg[1] === IMAGE_PLACEHOLDER_FALLBACK_URL ? '' : singleImg[1];
+        const rawSrc =
+          singleImg[1] === IMAGE_PLACEHOLDER_FALLBACK_URL ||
+          /\/placeholders\/image-[1-4]\.svg$/i.test(singleImg[1]) ||
+          singleImg[1].includes('placehold.co/640x360/faf7f2/90620a.png')
+            ? ''
+            : singleImg[1];
         const slot: ImageSlot = {
           id: createUid('slot'),
           src: rawSrc,
-          alt: singleImg[2] || 'Image',
+          alt: altMatch?.[1] || 'Image',
           caption: capMatch ? capMatch[1].replace(/<[^>]+>/g, '').trim() : '',
           linkUrl: '',
         };
         const align = alignAttr === 'left' ? 'left' : 'center';
-        return `<div data-type="image-grid" data-layout="1-col" data-mode="html-table" data-align="${align}" data-captions="true" data-slots="${encodeAttrJson([slot])}"></div>`;
+        const width = widthMatch?.[1] || '100%';
+        return `<div data-type="image-grid" data-layout="1-col" data-mode="html-table" data-align="${align}" data-width="${escapeHtml(width)}" data-captions="true" data-slots="${encodeAttrJson([slot])}"></div>`;
+      }
+      if (alignAttr) {
+        const normalizedInner = /\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|`[^`]+`/.test(inner)
+          ? (marked.parseInline(inner.trim(), { async: false, gfm: true }) as string)
+          : inner;
+        return `<p style="text-align: ${alignAttr.toLowerCase()}">${normalizedInner}</p>`;
       }
       return full;
+    }
+  );
+
+  transformed = transformed.replace(
+    /<h([1-4])\s+align="(left|center|right)"[^>]*>([\s\S]*?)<\/h\1>/gi,
+    (_full, level, alignAttr, inner) => {
+      const normalizedInner = /\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|`[^`]+`/.test(inner)
+        ? (marked.parseInline(inner.trim(), { async: false, gfm: true }) as string)
+        : inner;
+      return `<h${level} style="text-align: ${alignAttr.toLowerCase()}">${normalizedInner}</h${level}>`;
     }
   );
 
@@ -479,12 +535,16 @@ export function markdownToTiptapHtml(markdown: string): string {
     /(?:<div(?:\s+align="(left|center)")?>\s*)?<table>([\s\S]*?)<\/table>(?:\s*<\/div>)?/gi,
     (full, alignAttr, tableInner) => {
       const slots: ImageSlot[] = [];
+      let detectedWidth = '100%';
       const tdRegex = /<td[^>]*>([\s\S]*?)<\/td>/gi;
       let tdMatch: RegExpExecArray | null;
       while ((tdMatch = tdRegex.exec(tableInner)) !== null) {
         const cell = tdMatch[1];
-        const imgMatch = cell.match(/<img\s+[^>]*src="([^"]*)"[^>]*alt="([^"]*)"/i);
+        const imgMatch = cell.match(/<img\s+[^>]*src="([^"]*)"[^>]*>/i);
         if (imgMatch) {
+          const altMatch = imgMatch[0].match(/alt="([^"]*)"/i);
+          const widthMatch = imgMatch[0].match(/width="([^"]*)"/i);
+          if (widthMatch?.[1]) detectedWidth = widthMatch[1];
           const capMatch = cell.match(/<sub>(?:<b>)?([\s\S]*?)(?:<\/b>)?<\/sub>/i);
           const rawSrc =
             imgMatch[1] === IMAGE_PLACEHOLDER_FALLBACK_URL ||
@@ -495,7 +555,7 @@ export function markdownToTiptapHtml(markdown: string): string {
           slots.push({
             id: createUid('slot'),
             src: rawSrc,
-            alt: imgMatch[2] || 'Image',
+            alt: altMatch?.[1] || 'Image',
             caption: capMatch ? capMatch[1].replace(/<[^>]+>/g, '').trim() : '',
             linkUrl: '',
           });
@@ -505,7 +565,7 @@ export function markdownToTiptapHtml(markdown: string): string {
         const layout: ImageGridLayout =
           slots.length === 3 ? '3-col' : slots.length >= 4 ? '2x2' : '2-col';
         const align = alignAttr === 'left' ? 'left' : 'center';
-        return `<div data-type="image-grid" data-layout="${layout}" data-mode="html-table" data-align="${align}" data-captions="true" data-slots="${encodeAttrJson(slots.slice(0, 4))}"></div>`;
+        return `<div data-type="image-grid" data-layout="${layout}" data-mode="html-table" data-align="${align}" data-width="${escapeHtml(detectedWidth)}" data-captions="true" data-slots="${encodeAttrJson(slots.slice(0, 4))}"></div>`;
       }
       return full;
     }

@@ -30,6 +30,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
 }) => {
   const layout = (node.attrs.layout as ImageGridLayout) || '2-col';
   const mode = (node.attrs.mode as ImageGridMode) || 'html-table';
+  const width = (node.attrs.width as string) || '100%';
   const showCaptions = node.attrs.showCaptions !== false;
   const slots = (node.attrs.slots as ImageSlot[]) || [
     createEmptyImageSlot(0),
@@ -110,6 +111,23 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {mode === 'html-table' && (
+            <div className="squircle-sm flex items-center gap-0.5 bg-white p-0.5 ring-1 ring-[#E5DEC9]">
+              {(['100%', '85%', '70%', '50%'] as const).map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => updateAttributes({ width: w })}
+                  className={`squircle-sm px-2 py-0.5 text-xs font-semibold ${
+                    width === w ? 'bg-[#FEF3C7] text-[#90620A]' : 'text-[#57534E]'
+                  }`}
+                >
+                  {w}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="squircle-sm inline-flex items-center border border-[#DDD4C0] bg-[#EDE5D2] p-0.5 text-xs font-semibold">
             <CustomTooltip label="Clean HTML table with placeholder box & comments">
               <button
@@ -368,6 +386,10 @@ export const ImageGridExtension = Node.create({
         default: 'center',
         parseHTML: (el) => el.getAttribute('data-align') || 'center',
       },
+      width: {
+        default: '100%',
+        parseHTML: (el) => el.getAttribute('data-width') || '100%',
+      },
       showCaptions: {
         default: true,
         parseHTML: (el) => el.getAttribute('data-captions') !== 'false',
@@ -403,6 +425,7 @@ export const ImageGridExtension = Node.create({
         'data-layout': HTMLAttributes.layout,
         'data-mode': HTMLAttributes.mode,
         'data-align': HTMLAttributes.align,
+        'data-width': HTMLAttributes.width || '100%',
         'data-captions': String(HTMLAttributes.showCaptions),
         'data-drop-ready': String(Boolean(HTMLAttributes.dropReady)),
         'data-slots': JSON.stringify(HTMLAttributes.slots || []),

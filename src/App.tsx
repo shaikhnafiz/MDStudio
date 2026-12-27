@@ -41,6 +41,7 @@ export function App() {
     const { state } = editor;
     const { selection } = state;
 
+    // 1. If a shieldRow is currently selected, append directly to it
     const selectedNode = state.doc.nodeAt(selection.from);
     if (selectedNode?.type.name === 'shieldRow') {
       const existing = (selectedNode.attrs.items as ShieldItem[]) || [];
@@ -54,28 +55,39 @@ export function App() {
       return;
     }
 
-    let appendedToNearby = false;
+    // 2. Find any shieldRow separated from the cursor ONLY by empty paragraphs (or right near cursor)
     const cursorPos = selection.from;
+    const shieldRows: { pos: number; size: number; items: ShieldItem[]; attrs: Record<string, unknown> }[] = [];
     state.doc.descendants((node, pos) => {
-      if (appendedToNearby) return false;
       if (node.type.name === 'shieldRow') {
-        const endPos = pos + node.nodeSize;
-        if (Math.abs(cursorPos - endPos) <= 3 || Math.abs(cursorPos - pos) <= 2) {
-          const existing = (node.attrs.items as ShieldItem[]) || [];
-          const tr = state.tr.setNodeMarkup(pos, undefined, {
-            ...node.attrs,
-            items: [...existing, item],
-          });
-          editor.view.dispatch(tr);
-          appendedToNearby = true;
-          return false;
-        }
+        shieldRows.push({
+          pos,
+          size: node.nodeSize,
+          items: (node.attrs.items as ShieldItem[]) || [],
+          attrs: node.attrs as Record<string, unknown>,
+        });
       }
       return true;
     });
 
-    if (appendedToNearby) return;
+    for (const sr of shieldRows) {
+      const start = Math.min(cursorPos, sr.pos + sr.size);
+      const end = Math.max(cursorPos, sr.pos);
+      const betweenText =
+        end > start ? state.doc.textBetween(start, end, '', '').trim() : '';
 
+      // If no text/content separates the cursor from this shieldRow, append to it!
+      if (betweenText === '' && Math.abs(cursorPos - sr.pos) <= 120) {
+        const tr = state.tr.setNodeMarkup(sr.pos, undefined, {
+          ...sr.attrs,
+          items: [...sr.items, item],
+        });
+        editor.view.dispatch(tr);
+        return;
+      }
+    }
+
+    // 3. Otherwise insert a new shieldRow right at the cursor
     editor
       .chain()
       .focus()
