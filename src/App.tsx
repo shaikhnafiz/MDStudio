@@ -131,11 +131,11 @@ export function App() {
       </header>
 
       <main className="mx-auto grid max-w-[1680px] grid-cols-1 gap-5 px-5 py-5 sm:px-7 lg:grid-cols-12">
-        <aside className="lg:sticky lg:top-5 lg:col-span-4 lg:self-start">
+        <aside aria-label="GitHub Shield Builder" className="lg:sticky lg:top-5 lg:col-span-4 lg:self-start">
           <ShieldBuilderPanel onAddShield={handleAddShield} />
         </aside>
 
-        <section className="lg:col-span-8">
+        <section aria-label="README.md Rich Text Editor and Preview" className="lg:col-span-8">
           <MarkTextReadmeEditor
             onEditorReady={handleEditorReady}
             trayItems={trayItems}

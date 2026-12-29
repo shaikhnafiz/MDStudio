@@ -1,0 +1,21 @@
+{
+  "name": "MDStudio - GitHub Shield & README Studio",
+  "short_name": "MDStudio",
+  "description": "Visual GitHub shield builder and seamless rich-text README.md studio with multi-column image grids, video embeds, and live GitHub preview.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF7EE",
+  "theme_color": "#D98A0F",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png"
+    }
+  ]
+}
