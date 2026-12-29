@@ -47,8 +47,8 @@ const RepoThumbnail: React.FC<{ image: GitHubRepoImage }> = ({ image }) => {
 
   if (!src) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#FAFAFA] text-[#A1A1AA]">
-        <ImageIcon className="h-6 w-6 animate-pulse" />
+      <div className="flex h-full w-full items-center justify-center bg-[#F2FBF6] text-[#84A393]">
+        <ImageIcon className="h-7 w-7 animate-pulse" />
       </div>
     );
   }
@@ -135,32 +135,32 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#064E3B]/25 p-4 backdrop-blur-xs"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="squircle flex max-h-[86vh] w-full max-w-3xl flex-col border border-[#E4E4E7] bg-white p-5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.18)]"
+        className="squircle flex max-h-[88vh] w-full max-w-4xl flex-col border border-[#CFE4D8] bg-white p-6 shadow-[0_24px_60px_-12px_rgba(6,78,59,0.24)]"
       >
         {/* Header */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-[#F4F4F5] pb-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6F4EC] pb-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-editorial text-lg font-bold text-[#111827]">
-                Repo Images
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="font-editorial text-xl font-bold text-[#0F1F18]">
+                Repository Image Library
               </h2>
               {gh.selectedRepo && (
-                <span className="squircle-sm inline-flex items-center gap-1 border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-0.5 text-xs font-medium text-[#52525B]">
+                <span className="squircle-sm inline-flex items-center gap-1.5 border border-[#CFE4D8] bg-[#F2FBF6] px-3 py-1 text-xs font-semibold text-[#065F46]">
                   {gh.selectedRepo.private ? (
-                    <Lock className="h-3 w-3 text-[#D97706]" />
+                    <Lock className="h-3.5 w-3.5 text-[#059669]" />
                   ) : (
-                    <Globe className="h-3 w-3 text-[#16A34A]" />
+                    <Globe className="h-3.5 w-3.5 text-[#65A30D]" />
                   )}
                   {gh.selectedRepo.full_name} ({gh.selectedBranch})
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-xs text-[#71717A]">
-              Select an existing image or upload directly into any folder in your repository.
+            <p className="mt-1 text-sm text-[#527362]">
+              Pick an existing image from any folder, or upload a new image straight into your repository.
             </p>
           </div>
 
@@ -169,68 +169,72 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setUploadPanelOpen((v) => !v)}
-                className="squircle-sm inline-flex items-center gap-1.5 bg-[#D97706] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#B45309]"
+                className="squircle-sm inline-flex items-center gap-2 bg-[#059669] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#047857]"
               >
-                <Upload className="h-3.5 w-3.5" />
+                <Upload className="h-4 w-4" />
                 {uploadPanelOpen ? 'Close Upload' : 'Upload to Repo'}
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="squircle-sm p-1.5 text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B]"
+              className="squircle-sm p-2 text-[#527362] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        {/* Upload New Image into Selected Folder */}
+        {/* Upload New Image into Selected / New Folder */}
         {uploadPanelOpen && gh.selectedRepo && (
-          <div className="squircle mb-3 space-y-3 border border-[#E4E4E7] bg-[#FAFAFA] p-3.5">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B]">
-                <FolderPlus className="h-4 w-4 text-[#D97706]" />
+          <div className="squircle mb-4 space-y-3 border border-[#A7F3D0] bg-[#F2FBF6] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-sm font-bold text-[#064E3B]">
+                <FolderPlus className="h-4 w-4 text-[#059669]" />
                 Upload &amp; Commit Image to {gh.selectedRepo.full_name}
               </span>
-              <span className="text-[11px] font-medium text-[#71717A]">
+              <span className="rounded-md bg-white px-2.5 py-0.5 font-code text-xs font-semibold text-[#3F5B4D] ring-1 ring-[#D5E9DD]">
                 Branch: {gh.selectedBranch}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#3F3F46]">
-                  Destination Folder (pick or type custom)
+                <label className="mb-1.5 block text-sm font-semibold text-[#0F1F18]">
+                  Destination Folder (pick or type new folder)
                 </label>
                 <input
                   type="text"
                   value={uploadFolder}
                   onChange={(e) => setUploadFolder(e.target.value)}
-                  placeholder="e.g. assets or docs/images (empty for root)"
-                  className="squircle-sm w-full border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs text-[#18181B] focus:border-[#D97706] focus:outline-none"
+                  placeholder="e.g. assets or docs/screenshots (empty for root)"
+                  className="squircle-sm w-full border border-[#CFE4D8] bg-white px-3.5 py-2 text-sm text-[#0F1F18] focus:border-[#059669] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20"
                 />
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {[...gh.repoFolders.slice(0, 6), 'root'].map((f) => (
-                    <button
-                      key={f}
-                      type="button"
-                      onClick={() => setUploadFolder(f === 'root' ? '' : f)}
-                      className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
-                        (f === 'root' && uploadFolder.trim() === '') ||
-                        uploadFolder.trim() === f
-                          ? 'bg-[#18181B] text-white'
-                          : 'bg-white text-[#52525B] ring-1 ring-[#E4E4E7] hover:bg-[#F4F4F5]'
-                      }`}
-                    >
-                      {f === 'root' ? '/ (root)' : f}
-                    </button>
-                  ))}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[...gh.repoFolders.slice(0, 6), 'root'].map((f) => {
+                    const isSelected =
+                      (f === 'root' && uploadFolder.trim() === '') ||
+                      uploadFolder.trim() === f;
+                    return (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setUploadFolder(f === 'root' ? '' : f)}
+                        className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                          isSelected
+                            ? 'bg-[#064E3B] text-white'
+                            : 'bg-white text-[#3F5B4D] ring-1 ring-[#CFE4D8] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                        }`}
+                      >
+                        {f === 'root' ? '/ (root)' : f}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#3F3F46]">
+                <label className="mb-1.5 block text-sm font-semibold text-[#0F1F18]">
                   Commit Message (optional)
                 </label>
                 <input
@@ -238,7 +242,7 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
                   value={uploadCommitMsg}
                   onChange={(e) => setUploadCommitMsg(e.target.value)}
                   placeholder={`Add ${uploadFolder ? `${uploadFolder}/` : ''}image via MDStudio`}
-                  className="squircle-sm w-full border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs text-[#18181B] focus:border-[#D97706] focus:outline-none"
+                  className="squircle-sm w-full border border-[#CFE4D8] bg-white px-3.5 py-2 text-sm text-[#0F1F18] focus:border-[#059669] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20"
                 />
                 <input
                   ref={fileInputRef}
@@ -255,31 +259,33 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
                   type="button"
                   disabled={gh.uploadingImage}
                   onClick={() => fileInputRef.current?.click()}
-                  className="squircle-sm mt-2 inline-flex w-full items-center justify-center gap-1.5 bg-[#18181B] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#27272A] disabled:opacity-60"
+                  className="squircle-sm mt-2.5 inline-flex w-full items-center justify-center gap-2 bg-[#65A30D] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#4D7C0F] disabled:opacity-60"
                 >
-                  <Upload className="h-3.5 w-3.5" />
-                  {gh.uploadingImage ? 'Uploading & Committing...' : 'Choose Image & Upload to Repo'}
+                  <Upload className="h-4 w-4" />
+                  {gh.uploadingImage ? 'Uploading & Committing...' : 'Choose Image & Commit to Repo'}
                 </button>
               </div>
             </div>
 
             {uploadError && (
-              <p className="text-xs font-semibold text-[#DC2626]">{uploadError}</p>
+              <p className="rounded-lg bg-[#FEF2F2] px-3 py-2 text-sm font-semibold text-[#DC2626]">
+                {uploadError}
+              </p>
             )}
           </div>
         )}
 
         {/* Search & Folder Chips */}
-        <div className="mb-3 space-y-2.5">
+        <div className="mb-4 space-y-2.5">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A1A1AA]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#648071]" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search filename or folder (e.g. assets, logo, demo)..."
               autoFocus
-              className="squircle-sm w-full border border-[#E4E4E7] bg-[#FAFAFA] py-2 pl-9 pr-3 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#D97706] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706]/15"
+              className="squircle-sm w-full border border-[#CFE4D8] bg-[#F8FCFA] py-2.5 pl-10 pr-3.5 text-sm text-[#0F1F18] placeholder:text-[#84A393] focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20"
             />
           </div>
 
@@ -290,13 +296,13 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
                   key={folder}
                   type="button"
                   onClick={() => setActiveFolder(folder)}
-                  className={`squircle-sm inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium transition ${
+                  className={`squircle-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition ${
                     activeFolder === folder
-                      ? 'bg-[#18181B] text-white'
-                      : 'border border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#F4F4F5]'
+                      ? 'bg-[#064E3B] text-white'
+                      : 'border border-[#CFE4D8] bg-white text-[#3F5B4D] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
                   }`}
                 >
-                  <FolderOpen className="h-3 w-3" />
+                  <FolderOpen className="h-3.5 w-3.5" />
                   {folder === 'all' ? `All (${baseImages.length})` : folder}
                 </button>
               ))}
@@ -307,29 +313,29 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
         {/* Image Grid */}
         <div className="flex-1 overflow-y-auto pr-1">
           {!gh.selectedRepo ? (
-            <div className="squircle border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-10 text-center">
-              <p className="text-sm font-semibold text-[#18181B]">
+            <div className="squircle border border-dashed border-[#B7DEC9] bg-[#F8FCFA] p-12 text-center">
+              <p className="text-base font-semibold text-[#0F1F18]">
                 No GitHub repository selected yet.
               </p>
-              <p className="mt-1 text-xs text-[#71717A]">
+              <p className="mt-1 text-sm text-[#527362]">
                 Select your Public or Private repo from the header bar first.
               </p>
             </div>
           ) : gh.loadingTree ? (
-            <div className="py-12 text-center text-sm font-medium text-[#71717A]">
+            <div className="py-14 text-center text-sm font-medium text-[#527362]">
               Scanning repository folders for images...
             </div>
           ) : filtered.length === 0 ? (
-            <div className="squircle border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-10 text-center">
-              <p className="text-sm font-semibold text-[#18181B]">
+            <div className="squircle border border-dashed border-[#B7DEC9] bg-[#F8FCFA] p-12 text-center">
+              <p className="text-base font-semibold text-[#0F1F18]">
                 No matching images found in {gh.selectedRepo.full_name}
               </p>
-              <p className="mt-1 text-xs text-[#71717A]">
-                Click Upload to Repo above to add an image directly to your repository.
+              <p className="mt-1 text-sm text-[#527362]">
+                Click <strong>Upload to Repo</strong> above to add an image directly into any folder.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
               {filtered.map((img) => {
                 const relPath = `./${img.path}`;
                 return (
@@ -341,16 +347,16 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
                       onSelect(relPath);
                       onClose();
                     }}
-                    className="squircle group flex flex-col overflow-hidden border border-[#E4E4E7] bg-white p-2 text-left transition hover:border-[#D97706] hover:shadow-sm"
+                    className="squircle group flex flex-col overflow-hidden border border-[#D5E9DD] bg-white p-2.5 text-left transition hover:border-[#10B981] hover:bg-[#F8FCFA] hover:shadow-md"
                   >
-                    <div className="flex h-32 w-full items-center justify-center overflow-hidden rounded-lg bg-[#FAFAFA] p-1">
+                    <div className="flex h-36 w-full items-center justify-center overflow-hidden rounded-lg bg-[#F2FBF6] p-1.5">
                       <RepoThumbnail image={img} />
                     </div>
-                    <div className="mt-2 min-w-0 px-1">
-                      <p className="truncate text-xs font-semibold text-[#18181B] group-hover:text-[#D97706]">
+                    <div className="mt-2.5 min-w-0 px-1">
+                      <p className="truncate text-sm font-semibold text-[#0F1F18] group-hover:text-[#059669]">
                         {img.name}
                       </p>
-                      <p className="truncate font-mono text-[11px] text-[#71717A]">
+                      <p className="truncate font-mono text-xs text-[#527362]">
                         {relPath}
                       </p>
                     </div>

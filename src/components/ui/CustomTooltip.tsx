@@ -25,8 +25,8 @@ export const CustomTooltip: React.FC<CustomTooltipProps> = ({
       {visible && label && (
         <span
           role="tooltip"
-          className={`pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#18181B] px-2.5 py-1 text-[11px] font-medium text-white shadow-md ${
-            position === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+          className={`pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[#1E3A2C] bg-[#0F241A] px-3 py-1.5 text-xs font-semibold text-white shadow-lg ${
+            position === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'
           }`}
         >
           {label}

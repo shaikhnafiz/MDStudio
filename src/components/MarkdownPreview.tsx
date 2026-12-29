@@ -60,7 +60,7 @@ export const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
       className={`gh-preview min-h-[540px] rounded-2xl border p-6 transition-colors ${
         theme === 'dark'
           ? 'gh-dark border-[#30363d]'
-          : 'gh-light border-[#D6CFC2]'
+          : 'gh-light border-[#CFE4D8]'
       }`}
     >
       {sanitizedHtml ? (

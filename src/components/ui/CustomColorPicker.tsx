@@ -124,8 +124,8 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`squircle-sm flex shrink-0 items-center justify-center border border-[#E4E4E7] bg-white p-1 shadow-2xs transition hover:border-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#D97706]/20 ${
-          compact ? 'h-9 w-9' : 'h-10 w-11'
+        className={`squircle-sm flex shrink-0 items-center justify-center border border-[#CFE4D8] bg-white p-1 shadow-2xs transition hover:border-[#10B981] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 ${
+          compact ? 'h-9 w-9' : 'h-11 w-11'
         }`}
       >
         <span
@@ -139,17 +139,17 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({
         value={raw}
         onChange={(e) => onChange(e.target.value.replace(/^#/, ''))}
         placeholder="65a30d"
-        className={`squircle-sm w-full border border-[#E4E4E7] bg-[#FAFAFA] text-[#18181B] placeholder:text-[#A1A1AA] transition focus:border-[#D97706] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706]/15 ${
-          compact ? 'px-2.5 py-1.5 text-sm' : 'px-3 py-2 text-sm'
+        className={`squircle-sm w-full border border-[#CFE4D8] bg-[#F8FCFA] text-[#0F1F18] placeholder:text-[#84A393] transition focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 ${
+          compact ? 'px-3 py-2 text-sm' : 'px-3.5 py-2.5 text-[15px]'
         }`}
       />
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border border-[#E4E4E7] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.14)]">
+        <div className="absolute left-0 top-full z-50 mt-2 w-68 rounded-2xl border border-[#CFE4D8] bg-white p-3.5 shadow-[0_14px_34px_-8px_rgba(6,78,59,0.18)]">
           <div
             ref={areaRef}
             onPointerDown={handleAreaPointerDown}
-            className="relative h-36 w-full cursor-crosshair overflow-hidden rounded-xl border border-[#E4E4E7]"
+            className="relative h-36 w-full cursor-crosshair overflow-hidden rounded-xl border border-[#CFE4D8]"
             style={{ backgroundColor: `hsl(${hsv.h}, 100%, 50%)` }}
           >
             <div className="absolute inset-0 bg-gradient-to-r from-white to-transparent" />
@@ -196,7 +196,7 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({
                 }}
                 className={`h-6 w-6 rounded-full border transition hover:scale-110 ${
                   displayHex.toLowerCase() === hex
-                    ? 'border-[#1C1917] ring-2 ring-[#EA580C]/40'
+                    ? 'border-[#064E3B] ring-2 ring-[#10B981]/50'
                     : 'border-black/20'
                 }`}
                 style={{ backgroundColor: `#${hex}` }}

@@ -34,6 +34,7 @@ import {
   Heading2,
   Heading3,
   Heading4,
+  Image as ImageIcon,
   Italic,
   Link as LinkIcon,
   List,
@@ -115,8 +116,14 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   const [linkInputUrl, setLinkInputUrl] = useState('https://');
   const [templateMenuOpen, setTemplateMenuOpen] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [tablePickerOpen, setTablePickerOpen] = useState(false);
+  const [tableHover, setTableHover] = useState<{ rows: number; cols: number } | null>(null);
+  const [tableRows, setTableRows] = useState(3);
+  const [tableCols, setTableCols] = useState(3);
+  const [tableWithHeader, setTableWithHeader] = useState(true);
   const templateMenuRef = useRef<HTMLDivElement | null>(null);
   const outlineMenuRef = useRef<HTMLDivElement | null>(null);
+  const tableMenuRef = useRef<HTMLDivElement | null>(null);
   const codeEditedRef = useRef(false);
   const gh = useGitHubRepoState();
   const lastRepoSyncKeyRef = useRef<string>('');
@@ -177,10 +184,9 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       {
         id: 'table',
         group: 'BASIC BLOCKS',
-        label: 'Table (3×3)',
+        label: 'Table (Custom Size)',
         icon: TableIcon,
-        action: (ed) =>
-          ed.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+        action: () => setTablePickerOpen(true),
       },
       {
         id: 'code-block',
@@ -245,6 +251,27 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
         shortcut: '1.',
         icon: ListOrdered,
         action: (ed) => ed.chain().focus().toggleOrderedList().run(),
+      },
+      {
+        id: 'img-1',
+        group: 'MEDIA & SHIELDS',
+        label: 'Single Image (1-Col)',
+        icon: ImageIcon,
+        action: (ed) =>
+          ed
+            .chain()
+            .focus()
+            .insertContent({
+              type: 'imageGrid',
+              attrs: {
+                layout: '1-col',
+                mode: 'html-table',
+                align: 'center',
+                showCaptions: true,
+                slots: [createEmptyImageSlot(0)],
+              },
+            })
+            .run(),
       },
       {
         id: 'img-2',
@@ -703,10 +730,32 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       ) {
         setOutlineOpen(false);
       }
+      if (
+        tableMenuRef.current &&
+        !tableMenuRef.current.contains(e.target as Node)
+      ) {
+        setTablePickerOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
+
+  const insertCustomTable = (rows: number, cols: number) => {
+    if (!editor) return;
+    const safeRows = Math.max(1, Math.min(20, Math.round(rows || 1)));
+    const safeCols = Math.max(1, Math.min(12, Math.round(cols || 1)));
+    editor
+      .chain()
+      .focus()
+      .insertTable({
+        rows: safeRows,
+        cols: safeCols,
+        withHeaderRow: tableWithHeader,
+      })
+      .run();
+    setTablePickerOpen(false);
+  };
 
   const groupedSlash = useMemo(() => {
     const groups: Record<string, SlashCommandItem[]> = {};
@@ -720,8 +769,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   return (
     <div
       ref={editorContainerRef}
-      className={`relative flex min-h-[760px] flex-col rounded-2xl border bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-6px_rgba(0,0,0,0.04)] transition ${
-        isDraggingFile ? 'border-[#D97706] ring-2 ring-[#D97706]/20' : 'border-[#E4E4E7]'
+      className={`relative flex min-h-[760px] flex-col rounded-2xl border bg-white shadow-[0_1px_3px_rgba(6,78,59,0.05),0_10px_28px_-6px_rgba(6,78,59,0.05)] transition ${
+        isDraggingFile ? 'border-[#10B981] ring-2 ring-[#10B981]/25' : 'border-[#D5E9DD]'
       }`}
       onDragOver={(e) => {
         e.preventDefault();
@@ -740,49 +789,49 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       }}
     >
       {/* Top Studio Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-t-2xl border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="squircle-sm inline-flex items-center gap-1 bg-[#F4F4F5] p-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-[#DCEBE2] bg-[#F4FAF6] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="squircle-sm inline-flex items-center gap-1 bg-[#E6F4EC] p-1">
             <button
               type="button"
               onClick={() => handleSwitchMode('write')}
-              className={`squircle-sm flex items-center gap-1.5 px-3 py-1 text-xs font-semibold transition ${
+              className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold transition ${
                 viewMode === 'write'
-                  ? 'bg-white text-[#18181B] shadow-xs ring-1 ring-black/[0.06]'
-                  : 'text-[#71717A] hover:text-[#18181B]'
+                  ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
+                  : 'text-[#3F5B4D] hover:bg-white/60 hover:text-[#064E3B]'
               }`}
             >
-              <PenLine className="h-3.5 w-3.5 text-[#D97706]" />
+              <PenLine className="h-4 w-4 text-[#059669]" />
               Write
             </button>
             <button
               type="button"
               onClick={() => handleSwitchMode('code')}
-              className={`squircle-sm flex items-center gap-1.5 px-3 py-1 text-xs font-semibold transition ${
+              className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold transition ${
                 viewMode === 'code'
-                  ? 'bg-white text-[#18181B] shadow-xs ring-1 ring-black/[0.06]'
-                  : 'text-[#71717A] hover:text-[#18181B]'
+                  ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
+                  : 'text-[#3F5B4D] hover:bg-white/60 hover:text-[#064E3B]'
               }`}
             >
-              <Code2 className="h-3.5 w-3.5 text-[#D97706]" />
+              <Code2 className="h-4 w-4 text-[#059669]" />
               Code
             </button>
             <button
               type="button"
               onClick={() => handleSwitchMode('preview')}
-              className={`squircle-sm flex items-center gap-1.5 px-3 py-1 text-xs font-semibold transition ${
+              className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold transition ${
                 viewMode === 'preview'
-                  ? 'bg-white text-[#18181B] shadow-xs ring-1 ring-black/[0.06]'
-                  : 'text-[#71717A] hover:text-[#18181B]'
+                  ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
+                  : 'text-[#3F5B4D] hover:bg-white/60 hover:text-[#064E3B]'
               }`}
             >
-              <Eye className="h-3.5 w-3.5 text-[#D97706]" />
+              <Eye className="h-4 w-4 text-[#059669]" />
               Preview
             </button>
           </div>
 
           {uploadedFileName && (
-            <span className="squircle-sm bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-medium text-[#92400E]">
+            <span className="squircle-sm bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#065F46]">
               {uploadedFileName}
             </span>
           )}
@@ -803,21 +852,21 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="squircle-sm flex items-center gap-1.5 border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] shadow-2xs transition hover:border-[#D4D4D8] hover:bg-[#FAFAFA] active:scale-[0.98]"
+            className="squircle-sm flex items-center gap-1.5 border border-[#CFE4D8] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F1F18] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B] active:scale-[0.98]"
           >
-            <FileUp className="h-3.5 w-3.5 text-[#D97706]" />
+            <FileUp className="h-4 w-4 text-[#059669]" />
             Upload .md
           </button>
 
           <button
             type="button"
             onClick={handleCopy}
-            className="squircle-sm flex items-center gap-1.5 border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] shadow-2xs transition hover:border-[#D4D4D8] hover:bg-[#FAFAFA] active:scale-[0.98]"
+            className="squircle-sm flex items-center gap-1.5 border border-[#CFE4D8] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F1F18] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B] active:scale-[0.98]"
           >
             {copied ? (
-              <Check className="h-3.5 w-3.5 text-[#16A34A]" />
+              <Check className="h-4 w-4 text-[#65A30D]" />
             ) : (
-              <Copy className="h-3.5 w-3.5 text-[#71717A]" />
+              <Copy className="h-4 w-4 text-[#3F5B4D]" />
             )}
             {copied ? 'Copied' : 'Copy'}
           </button>
@@ -825,9 +874,9 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           <button
             type="button"
             onClick={handleDownload}
-            className="squircle-sm flex items-center gap-1.5 bg-[#65A30D] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#4D7C0F] active:scale-[0.98]"
+            className="squircle-sm flex items-center gap-1.5 bg-[#65A30D] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#4D7C0F] active:scale-[0.98]"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-4 w-4" />
             Download README.md
           </button>
 
@@ -835,9 +884,9 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={handleOpenPushModal}
-              className="squircle-sm flex items-center gap-1.5 bg-[#18181B] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#27272A] active:scale-[0.98]"
+              className="squircle-sm flex items-center gap-1.5 bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#047857] active:scale-[0.98]"
             >
-              <Github className="h-3.5 w-3.5 text-[#F59E0B]" />
+              <Github className="h-4 w-4 text-[#A3E635]" />
               Push to GitHub
             </button>
           )}
@@ -846,7 +895,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
 
       {/* Non-destructive Banner when Connected Repo already has a README.md */}
       {repoReadmePromptOpen && gh.repoReadme?.content && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#FDE68A] bg-[#FFFBEB] px-4 py-2 text-xs text-[#18181B]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-sm text-[#0F1F18]">
           <span>
             Found existing <strong>{gh.repoReadme.path}</strong> in{' '}
             <strong>{gh.repoReadme.repoFullName}</strong> ({gh.repoReadme.branch}).
@@ -863,44 +912,44 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                   );
                 }
               }}
-              className="squircle-sm bg-[#D97706] px-3 py-1 font-semibold text-white hover:bg-[#B45309]"
+              className="squircle-sm bg-[#059669] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#047857]"
             >
               Load Repo README.md
             </button>
             <button
               type="button"
               onClick={() => setRepoReadmePromptOpen(false)}
-              className="rounded p-1 text-[#71717A] hover:text-[#18181B]"
+              className="rounded p-1 text-[#527362] hover:bg-white hover:text-[#0F1F18]"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           </div>
         </div>
       )}
 
       {/* GitHub-Style README File Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F4F4F5] bg-white px-4 py-2 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="squircle-sm inline-flex items-center gap-1.5 border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-0.5 font-semibold text-[#18181B]">
-            <BookOpen className="h-3.5 w-3.5 text-[#D97706]" />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6F4EC] bg-white px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="squircle-sm inline-flex items-center gap-1.5 border border-[#CFE4D8] bg-[#F2FBF6] px-3 py-1 font-semibold text-[#064E3B]">
+            <BookOpen className="h-3.5 w-3.5 text-[#059669]" />
             <span className="font-code">{gh.repoReadme?.path || 'README.md'}</span>
           </span>
 
           {gh.selectedRepo ? (
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#52525B]">
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#2E5240]">
               {gh.selectedRepo.private ? (
-                <Lock className="h-3 w-3 text-[#D97706]" />
+                <Lock className="h-3.5 w-3.5 text-[#059669]" />
               ) : (
-                <Globe className="h-3 w-3 text-[#16A34A]" />
+                <Globe className="h-3.5 w-3.5 text-[#65A30D]" />
               )}
               <span>{gh.selectedRepo.full_name}</span>
-              <span className="inline-flex items-center gap-0.5 rounded bg-[#F4F4F5] px-1.5 py-0.5 font-code text-[11px] text-[#71717A]">
+              <span className="inline-flex items-center gap-1 rounded bg-[#E6F4EC] px-2 py-0.5 font-code text-xs text-[#065F46]">
                 <GitBranch className="h-3 w-3" />
                 {gh.selectedBranch}
               </span>
             </span>
           ) : (
-            <span className="text-[#71717A]">
+            <span className="text-xs font-medium text-[#527362]">
               GitHub README Document Canvas
             </span>
           )}
@@ -911,19 +960,19 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={() => setOutlineOpen((o) => !o)}
-              className="squircle-sm inline-flex items-center gap-1.5 border border-[#E4E4E7] bg-white px-2.5 py-1 font-medium text-[#52525B] transition hover:border-[#D4D4D8] hover:bg-[#FAFAFA] hover:text-[#18181B]"
+              className="squircle-sm inline-flex items-center gap-1.5 border border-[#CFE4D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#2E5240] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
             >
-              <ListTree className="h-3.5 w-3.5 text-[#D97706]" />
+              <ListTree className="h-3.5 w-3.5 text-[#059669]" />
               Outline ({headingsOutline.length})
             </button>
 
             {outlineOpen && (
-              <div className="squircle absolute right-0 top-full z-40 mt-1.5 w-64 border border-[#E4E4E7] bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.14)]">
-                <div className="border-b border-[#F4F4F5] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+              <div className="squircle absolute right-0 top-full z-40 mt-1.5 w-68 border border-[#CFE4D8] bg-white p-2 shadow-[0_14px_34px_-8px_rgba(6,78,59,0.18)]">
+                <div className="border-b border-[#E6F4EC] px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#527362]">
                   Table of Contents
                 </div>
                 {headingsOutline.length === 0 ? (
-                  <p className="px-2.5 py-3 text-xs text-[#71717A]">
+                  <p className="px-2.5 py-3 text-xs text-[#527362]">
                     Add H1, H2, or H3 headings to populate your outline.
                   </p>
                 ) : (
@@ -934,9 +983,9 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                         type="button"
                         onClick={() => jumpToHeading(h.pos)}
                         style={{ paddingLeft: `${10 + (h.level - 1) * 12}px` }}
-                        className="squircle-sm flex w-full items-center gap-1.5 py-1.5 pr-2 text-left text-xs text-[#18181B] transition hover:bg-[#F4F4F5]"
+                        className="squircle-sm flex w-full items-center gap-2 py-2 pr-2.5 text-left text-xs text-[#0F1F18] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
                       >
-                        <span className="font-code text-[10px] font-semibold text-[#D97706]">
+                        <span className="font-code text-[11px] font-bold text-[#059669]">
                           H{h.level}
                         </span>
                         <span className="truncate font-medium">{h.text}</span>
@@ -948,7 +997,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             )}
           </div>
 
-          <span className="hidden font-code text-[11px] text-[#71717A] sm:inline">
+          <span className="hidden font-code text-xs text-[#527362] sm:inline">
             {codeLineCount} lines · {wordCount} words
           </span>
         </div>
@@ -956,13 +1005,13 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
 
       {/* Formatting Strip in Write Mode */}
       {viewMode === 'write' && editor && (
-        <div className="relative flex flex-wrap items-center gap-1 border-b border-[#E4E4E7] bg-[#FAFAFA]/70 px-4 py-1.5 text-sm text-[#52525B]">
+        <div className="relative flex flex-wrap items-center gap-1 border-b border-[#DCEBE2] bg-[#F8FCFA] px-4 py-2 text-sm text-[#2E5240]">
           <CustomTooltip label="Bold" position="bottom">
             <button
               type="button"
               onClick={() => editor.chain().focus().toggleBold().run()}
-              className={`rounded-md p-1.5 hover:bg-[#EFE8D5] ${
-                editor.isActive('bold') ? 'bg-[#EFE8D5] text-[#1C1917]' : ''
+              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+                editor.isActive('bold') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
               <Bold className="h-4 w-4" />
@@ -973,8 +1022,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={() => editor.chain().focus().toggleItalic().run()}
-              className={`rounded-md p-1.5 hover:bg-[#EFE8D5] ${
-                editor.isActive('italic') ? 'bg-[#EFE8D5] text-[#1C1917]' : ''
+              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+                editor.isActive('italic') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
               <Italic className="h-4 w-4" />
@@ -985,8 +1034,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={() => editor.chain().focus().toggleCode().run()}
-              className={`rounded-md p-1.5 hover:bg-[#F4F4F5] ${
-                editor.isActive('code') ? 'bg-[#F4F4F5] text-[#18181B]' : ''
+              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+                editor.isActive('code') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
               <Code className="h-4 w-4" />
@@ -997,8 +1046,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={() => setLinkModalOpen((o) => !o)}
-              className={`rounded-md p-1.5 hover:bg-[#F4F4F5] ${
-                editor.isActive('link') ? 'bg-[#F4F4F5] text-[#18181B]' : ''
+              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+                editor.isActive('link') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
               <LinkIcon className="h-4 w-4" />
@@ -1006,13 +1055,13 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           </CustomTooltip>
 
           {linkModalOpen && (
-            <div className="absolute left-24 top-full z-40 mt-1 flex items-center gap-1.5 rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.16)]">
+            <div className="absolute left-24 top-full z-40 mt-1.5 flex items-center gap-2 rounded-xl border border-[#CFE4D8] bg-white p-2.5 shadow-[0_14px_34px_-8px_rgba(6,78,59,0.18)]">
               <input
                 type="url"
                 value={linkInputUrl}
                 onChange={(e) => setLinkInputUrl(e.target.value)}
                 placeholder="https://example.com"
-                className="w-56 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 text-sm text-[#18181B] focus:border-[#D97706] focus:bg-white focus:outline-none"
+                className="w-60 rounded-lg border border-[#CFE4D8] bg-[#F8FCFA] px-3 py-1.5 text-sm text-[#0F1F18] focus:border-[#059669] focus:bg-white focus:outline-none"
               />
               <button
                 type="button"
@@ -1022,28 +1071,28 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                   }
                   setLinkModalOpen(false);
                 }}
-                className="rounded-lg bg-[#18181B] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#27272A]"
+                className="rounded-lg bg-[#059669] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#047857]"
               >
                 Apply
               </button>
               <button
                 type="button"
                 onClick={() => setLinkModalOpen(false)}
-                className="rounded-lg px-2 py-1 text-xs font-semibold text-[#71717A] hover:bg-[#F4F4F5]"
+                className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#527362] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
               >
                 Cancel
               </button>
             </div>
           )}
 
-          <span className="mx-1 h-4 w-px bg-[#E4E4E7]" />
+          <span className="mx-1 h-5 w-px bg-[#D5E9DD]" />
 
           <CustomTooltip label="Align Left" position="bottom">
             <button
               type="button"
               onClick={() => editor.chain().focus().setTextAlign('left').run()}
-              className={`rounded-md p-1.5 hover:bg-[#F4F4F5] ${
-                editor.isActive({ textAlign: 'left' }) ? 'bg-[#F4F4F5] text-[#18181B]' : ''
+              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+                editor.isActive({ textAlign: 'left' }) ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
               <AlignLeft className="h-4 w-4" />
@@ -1054,15 +1103,39 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={() => editor.chain().focus().setTextAlign('center').run()}
-              className={`rounded-md p-1.5 hover:bg-[#F4F4F5] ${
-                editor.isActive({ textAlign: 'center' }) ? 'bg-[#F4F4F5] text-[#18181B]' : ''
+              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+                editor.isActive({ textAlign: 'center' }) ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
               <AlignCenter className="h-4 w-4" />
             </button>
           </CustomTooltip>
 
-          <span className="mx-1 h-4 w-px bg-[#E4E4E7]" />
+          <span className="mx-1 h-5 w-px bg-[#D5E9DD]" />
+
+          <button
+            type="button"
+            onClick={() =>
+              editor
+                .chain()
+                .focus()
+                .insertContent({
+                  type: 'imageGrid',
+                  attrs: {
+                    layout: '1-col',
+                    mode: 'html-table',
+                    align: 'center',
+                    showCaptions: true,
+                    slots: [createEmptyImageSlot(0)],
+                  },
+                })
+                .run()
+            }
+            className="squircle-sm flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+          >
+            <ImageIcon className="h-4 w-4 text-[#059669]" />
+            + Image
+          </button>
 
           <button
             type="button"
@@ -1082,9 +1155,9 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 })
                 .run()
             }
-            className="squircle-sm flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]"
+            className="squircle-sm flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
           >
-            <Columns2 className="h-3.5 w-3.5 text-[#D97706]" />
+            <Columns2 className="h-4 w-4 text-[#059669]" />
             + Image Grid
           </button>
 
@@ -1106,42 +1179,139 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                     showShield: true,
                     shieldLabel: 'Watch',
                     shieldMessage: 'Demo Video',
-                    shieldColor: 'd98a0f',
+                    shieldColor: '059669',
                     shieldLogo: 'youtube',
                     shieldStyle: 'for-the-badge',
                   },
                 })
                 .run()
             }
-            className="squircle-sm flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]"
+            className="squircle-sm flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
           >
-            <Film className="h-3.5 w-3.5 text-[#D97706]" />
+            <Film className="h-4 w-4 text-[#059669]" />
             + Video
           </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
-            }
-            className="squircle-sm flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]"
-          >
-            <TableIcon className="h-3.5 w-3.5 text-[#D97706]" />
-            + Table
-          </button>
+          {/* Custom Row × Col Table Picker */}
+          <div ref={tableMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setTablePickerOpen((o) => !o)}
+              className={`squircle-sm flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition ${
+                tablePickerOpen
+                  ? 'bg-[#DCFCE7] text-[#065F46]'
+                  : 'text-[#2E5240] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+              }`}
+            >
+              <TableIcon className="h-4 w-4 text-[#059669]" />
+              + Table
+            </button>
+
+            {tablePickerOpen && (
+              <div className="squircle absolute left-0 top-full z-40 mt-1.5 w-72 border border-[#CFE4D8] bg-white p-3.5 shadow-[0_16px_40px_-10px_rgba(6,78,59,0.2)]">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#0F1F18]">
+                    Insert Table
+                  </span>
+                  <span className="rounded bg-[#ECFDF5] px-2 py-0.5 font-code text-xs font-semibold text-[#065F46]">
+                    {tableHover
+                      ? `${tableHover.rows} × ${tableHover.cols}`
+                      : `${tableRows} × ${tableCols}`}
+                  </span>
+                </div>
+
+                {/* Interactive 8x8 Grid */}
+                <div
+                  onMouseLeave={() => setTableHover(null)}
+                  className="mb-3 grid grid-cols-8 gap-1 rounded-lg border border-[#DCEBE2] bg-[#F8FCFA] p-2"
+                >
+                  {Array.from({ length: 64 }, (_, idx) => {
+                    const r = Math.floor(idx / 8) + 1;
+                    const c = (idx % 8) + 1;
+                    const active = tableHover
+                      ? r <= tableHover.rows && c <= tableHover.cols
+                      : r <= tableRows && c <= tableCols;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onMouseEnter={() => setTableHover({ rows: r, cols: c })}
+                        onClick={() => insertCustomTable(r, c)}
+                        aria-label={`Insert ${r} by ${c} table`}
+                        className={`h-5 w-5 rounded border transition ${
+                          active
+                            ? 'border-[#059669] bg-[#10B981]/80'
+                            : 'border-[#CFE4D8] bg-white hover:border-[#059669]'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* Explicit Custom Rows & Cols Inputs */}
+                <div className="grid grid-cols-2 gap-2 border-t border-[#E6F4EC] pt-2.5">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[#3F5B4D]">
+                      Rows (1-20)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={tableRows}
+                      onChange={(e) => setTableRows(Number(e.target.value))}
+                      className="squircle-sm w-full border border-[#CFE4D8] bg-[#F8FCFA] px-2.5 py-1.5 text-sm text-[#0F1F18] focus:border-[#059669] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[#3F5B4D]">
+                      Columns (1-12)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={12}
+                      value={tableCols}
+                      onChange={(e) => setTableCols(Number(e.target.value))}
+                      className="squircle-sm w-full border border-[#CFE4D8] bg-[#F8FCFA] px-2.5 py-1.5 text-sm text-[#0F1F18] focus:border-[#059669] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#2E5240]">
+                  <input
+                    type="checkbox"
+                    checked={tableWithHeader}
+                    onChange={(e) => setTableWithHeader(e.target.checked)}
+                    className="h-4 w-4 accent-[#059669]"
+                  />
+                  Include header row
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => insertCustomTable(tableRows, tableCols)}
+                  className="squircle-sm mt-3 w-full bg-[#059669] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#047857]"
+                >
+                  Insert {Math.max(1, Math.min(20, tableRows || 1))} ×{' '}
+                  {Math.max(1, Math.min(12, tableCols || 1))} Table
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Templates Dropdown */}
           <div ref={templateMenuRef} className="relative">
             <button
               type="button"
               onClick={() => setTemplateMenuOpen((o) => !o)}
-              className="squircle-sm flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]"
+              className="squircle-sm flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
             >
-              <FileText className="h-3.5 w-3.5 text-[#D97706]" />
+              <FileText className="h-4 w-4 text-[#059669]" />
               Templates
             </button>
             {templateMenuOpen && (
-              <div className="squircle absolute left-0 top-full z-40 mt-1.5 w-64 border border-[#E4E4E7] bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.16)]">
+              <div className="squircle absolute left-0 top-full z-40 mt-1.5 w-68 border border-[#CFE4D8] bg-white p-1.5 shadow-[0_14px_34px_-8px_rgba(6,78,59,0.18)]">
                 {README_TEMPLATES.map((t) => (
                   <button
                     key={t.id}
@@ -1152,12 +1322,12 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                       setUploadedFileName(null);
                       setTemplateMenuOpen(false);
                     }}
-                    className="squircle-sm flex w-full flex-col px-2.5 py-2 text-left transition hover:bg-[#F4F4F5]"
+                    className="squircle-sm flex w-full flex-col px-3 py-2 text-left transition hover:bg-[#ECFDF5]"
                   >
-                    <span className="text-sm font-semibold text-[#18181B]">
+                    <span className="text-sm font-semibold text-[#0F1F18]">
                       {t.name}
                     </span>
-                    <span className="text-xs text-[#71717A]">{t.description}</span>
+                    <span className="text-xs text-[#527362]">{t.description}</span>
                   </button>
                 ))}
               </div>
@@ -1165,21 +1335,37 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           </div>
 
           {editor.isActive('table') && (
-            <div className="ml-1 flex items-center gap-1 rounded-md bg-[#F4F4F5] px-2 py-0.5 text-xs">
+            <div className="ml-1 flex flex-wrap items-center gap-1.5 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1 text-xs text-[#064E3B]">
               <button
                 type="button"
                 onClick={() => editor.chain().focus().addRowAfter().run()}
-                className="font-semibold hover:text-[#D97706]"
+                className="font-semibold hover:text-[#047857]"
               >
                 +Row
               </button>
               <span>·</span>
               <button
                 type="button"
+                onClick={() => editor.chain().focus().deleteRow().run()}
+                className="font-semibold hover:text-[#DC2626]"
+              >
+                -Row
+              </button>
+              <span>·</span>
+              <button
+                type="button"
                 onClick={() => editor.chain().focus().addColumnAfter().run()}
-                className="font-semibold hover:text-[#D97706]"
+                className="font-semibold hover:text-[#047857]"
               >
                 +Col
+              </button>
+              <span>·</span>
+              <button
+                type="button"
+                onClick={() => editor.chain().focus().deleteColumn().run()}
+                className="font-semibold hover:text-[#DC2626]"
+              >
+                -Col
               </button>
               <span>·</span>
               <button
@@ -1192,8 +1378,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             </div>
           )}
 
-          <span className="ml-auto hidden text-xs text-[#A1A1AA] sm:inline">
-            Type <kbd className="rounded bg-[#F4F4F5] px-1.5 py-0.5 text-[#52525B]">/</kbd> for commands
+          <span className="ml-auto hidden text-xs text-[#648071] sm:inline">
+            Type <kbd className="rounded bg-[#E6F4EC] px-1.5 py-0.5 font-semibold text-[#064E3B]">/</kbd> for commands
           </span>
         </div>
       )}
@@ -1226,15 +1412,15 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       {viewMode === 'write' && slashOpen && filteredSlashCommands.length > 0 && (
         <div
           style={{ top: slashPos.top, left: slashPos.left }}
-          className="absolute z-40 w-72 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-[0_12px_32px_-8px_rgba(0,0,0,0.16)]"
+          className="absolute z-40 w-76 overflow-hidden rounded-xl border border-[#CFE4D8] bg-white shadow-[0_16px_40px_-10px_rgba(6,78,59,0.2)]"
         >
-          <div className="border-b border-[#F4F4F5] px-3 py-2 text-xs font-medium text-[#71717A]">
+          <div className="border-b border-[#E6F4EC] bg-[#F8FCFA] px-3.5 py-2 text-xs font-semibold text-[#527362]">
             {slashQuery ? `Filter: "${slashQuery}"` : 'Search keyword or select...'}
           </div>
-          <div className="max-h-72 overflow-y-auto p-1.5">
+          <div className="max-h-76 overflow-y-auto p-1.5">
             {Object.entries(groupedSlash).map(([groupName, groupItems]) => (
               <div key={groupName} className="mb-1.5 last:mb-0">
-                <div className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[#71717A]">
+                <div className="px-2.5 py-1 text-[11px] font-bold tracking-wider text-[#527362]">
                   {groupName}
                 </div>
                 {groupItems.map((cmd) => {
@@ -1249,18 +1435,18 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                         e.preventDefault();
                         executeSlashCommand(cmd);
                       }}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm transition ${
+                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition ${
                         active
-                          ? 'bg-[#F4F4F5] text-[#18181B]'
-                          : 'text-[#3F3F46] hover:bg-[#FAFAFA]'
+                          ? 'bg-[#DCFCE7] font-semibold text-[#065F46]'
+                          : 'text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
-                        <Icon className="h-4 w-4 text-[#71717A]" />
+                        <Icon className="h-4 w-4 text-[#059669]" />
                         <span className="font-medium">{cmd.label}</span>
                       </span>
                       {cmd.shortcut && (
-                        <span className="text-xs text-[#A1A1AA]">{cmd.shortcut}</span>
+                        <span className="text-xs text-[#648071]">{cmd.shortcut}</span>
                       )}
                     </button>
                   );
@@ -1274,15 +1460,15 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       {/* CODE MODE */}
       {viewMode === 'code' && (
         <div className="flex flex-1 flex-col">
-          <div className="flex items-center justify-between border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-2">
-            <div className="squircle-sm inline-flex items-center bg-[#F4F4F5] p-0.5 text-xs font-semibold">
+          <div className="flex items-center justify-between border-b border-[#DCEBE2] bg-[#F8FCFA] px-4 py-2.5">
+            <div className="squircle-sm inline-flex items-center bg-[#E6F4EC] p-1 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setCodeFlavor('markdown')}
-                className={`squircle-sm px-3 py-1 transition ${
+                className={`squircle-sm px-3.5 py-1 transition ${
                   codeFlavor === 'markdown'
-                    ? 'bg-white text-[#18181B] shadow-xs ring-1 ring-black/[0.06]'
-                    : 'text-[#71717A] hover:text-[#18181B]'
+                    ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/20'
+                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
                 }`}
               >
                 Markdown (.md)
@@ -1290,16 +1476,16 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setCodeFlavor('html')}
-                className={`squircle-sm px-3 py-1 transition ${
+                className={`squircle-sm px-3.5 py-1 transition ${
                   codeFlavor === 'html'
-                    ? 'bg-white text-[#18181B] shadow-xs ring-1 ring-black/[0.06]'
-                    : 'text-[#71717A] hover:text-[#18181B]'
+                    ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/20'
+                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
                 }`}
               >
                 HTML
               </button>
             </div>
-            <span className="text-xs text-[#71717A]">
+            <span className="text-xs font-medium text-[#527362]">
               {codeFlavor === 'markdown'
                 ? 'Editable Markdown source. Switching to Write syncs your document.'
                 : 'Generated HTML output'}
@@ -1307,7 +1493,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           </div>
 
           <div className="flex flex-1 bg-white">
-            <div className="font-code select-none border-r border-[#E4E4E7] bg-[#FAFAFA] px-3 py-5 text-right text-sm leading-7 text-[#A1A1AA]">
+            <div className="font-code select-none border-r border-[#DCEBE2] bg-[#F4FAF6] px-3.5 py-5 text-right text-sm leading-7 text-[#648071]">
               {Array.from(
                 {
                   length:
@@ -1326,13 +1512,13 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 value={markdownText}
                 onChange={(e) => handleCodeChange(e.target.value)}
                 spellCheck={false}
-                className="font-code min-h-[600px] w-full flex-1 resize-none bg-transparent p-5 text-[15px] leading-7 text-[#18181B] focus:outline-none"
+                className="font-code min-h-[600px] w-full flex-1 resize-none bg-transparent p-5 text-[15px] leading-7 text-[#0F1F18] focus:outline-none"
               />
             ) : (
               <textarea
                 readOnly
                 value={generatedHtml}
-                className="font-code min-h-[600px] w-full flex-1 resize-none bg-transparent p-5 text-[15px] leading-7 text-[#18181B] focus:outline-none"
+                className="font-code min-h-[600px] w-full flex-1 resize-none bg-transparent p-5 text-[15px] leading-7 text-[#0F1F18] focus:outline-none"
               />
             )}
           </div>
@@ -1343,29 +1529,29 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       {viewMode === 'preview' && (
         <div className="flex flex-1 flex-col gap-3 bg-white p-5">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-[#52525B]">
+            <span className="text-sm font-semibold text-[#2E5240]">
               GitHub README Preview (View Only)
             </span>
-            <div className="squircle-sm inline-flex items-center bg-[#F4F4F5] p-0.5">
+            <div className="squircle-sm inline-flex items-center bg-[#E6F4EC] p-1">
               <button
                 type="button"
                 onClick={() => setPreviewTheme('light')}
-                className={`squircle-sm flex items-center gap-1.5 px-3 py-1 text-xs font-semibold transition ${
+                className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition ${
                   previewTheme === 'light'
-                    ? 'bg-white text-[#18181B] shadow-xs ring-1 ring-black/[0.06]'
-                    : 'text-[#71717A]'
+                    ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
+                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
                 }`}
               >
-                <Sun className="h-3.5 w-3.5 text-[#D97706]" />
+                <Sun className="h-3.5 w-3.5 text-[#059669]" />
                 Light
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewTheme('dark')}
-                className={`squircle-sm flex items-center gap-1.5 px-3 py-1 text-xs font-semibold transition ${
+                className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition ${
                   previewTheme === 'dark'
-                    ? 'bg-[#18181B] text-white shadow-xs'
-                    : 'text-[#71717A]'
+                    ? 'bg-[#0F241A] text-white shadow-xs'
+                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
                 }`}
               >
                 <Moon className="h-3.5 w-3.5 text-[#84CC16]" />
@@ -1383,7 +1569,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       )}
 
       {/* Subtle Document Footer Stats */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-[#E4E4E7] bg-[#FAFAFA] px-5 py-2 text-xs text-[#71717A]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-[#DCEBE2] bg-[#F4FAF6] px-5 py-2.5 text-xs font-medium text-[#527362]">
         <div className="flex items-center gap-3">
           <span>{wordCount} words</span>
           <span>·</span>
@@ -1398,30 +1584,30 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       {pushModalOpen && gh.selectedRepo && (
         <div
           onClick={() => setPushModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#064E3B]/25 p-4 backdrop-blur-xs"
         >
           <form
             onSubmit={handleConfirmPush}
             onClick={(e) => e.stopPropagation()}
-            className="squircle w-full max-w-md space-y-4 border border-[#E4E4E7] bg-white p-5 text-sm text-[#18181B] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.2)]"
+            className="squircle w-full max-w-md space-y-4 border border-[#CFE4D8] bg-white p-6 text-sm text-[#0F1F18] shadow-[0_24px_60px_-12px_rgba(6,78,59,0.24)]"
           >
-            <div className="flex items-center justify-between border-b border-[#F4F4F5] pb-2.5">
+            <div className="flex items-center justify-between border-b border-[#E6F4EC] pb-3">
               <div className="flex items-center gap-2">
-                <GitCommitHorizontal className="h-5 w-5 text-[#D97706]" />
-                <h2 className="font-editorial text-lg font-bold text-[#111827]">
+                <GitCommitHorizontal className="h-5 w-5 text-[#059669]" />
+                <h2 className="font-editorial text-lg font-bold text-[#0F1F18]">
                   Push README to GitHub
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setPushModalOpen(false)}
-                className="squircle-sm p-1 text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                className="squircle-sm p-1.5 text-[#527362] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="squircle-sm space-y-1 border border-[#E4E4E7] bg-[#FAFAFA] p-3 text-xs text-[#52525B]">
+            <div className="squircle-sm space-y-1 border border-[#D5E9DD] bg-[#F8FCFA] p-3.5 text-xs text-[#2E5240]">
               <p>
                 <strong>Repository:</strong> {gh.selectedRepo.full_name} (
                 {gh.selectedRepo.private ? 'Private' : 'Public'})
@@ -1436,7 +1622,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#3F3F46]">
+              <label className="mb-1.5 block text-xs font-bold text-[#0F1F18]">
                 Commit Message
               </label>
               <input
@@ -1445,13 +1631,13 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 onChange={(e) => setCommitMessage(e.target.value)}
                 placeholder="Update README.md via MDStudio"
                 required
-                className="squircle-sm w-full border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 text-sm text-[#18181B] focus:border-[#D97706] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706]/15"
+                className="squircle-sm w-full border border-[#CFE4D8] bg-[#F8FCFA] px-3.5 py-2.5 text-sm text-[#0F1F18] focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20"
               />
             </div>
 
             {pushResult?.ok && (
-              <div className="squircle-sm border border-[#16A34A]/30 bg-[#F0FDF4] p-3 text-xs text-[#166534]">
-                <p className="font-semibold">Committed &amp; pushed successfully!</p>
+              <div className="squircle-sm border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-xs text-[#065F46]">
+                <p className="font-bold">Committed &amp; pushed successfully!</p>
                 {pushResult.commitUrl && (
                   <a
                     href={pushResult.commitUrl}
@@ -1467,7 +1653,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             )}
 
             {pushResult?.ok === false && (
-              <div className="squircle-sm border border-[#DC2626]/30 bg-[#FEF2F2] p-3 text-xs font-semibold text-[#DC2626]">
+              <div className="squircle-sm border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs font-semibold text-[#DC2626]">
                 {pushResult.error}
               </div>
             )}
@@ -1476,16 +1662,16 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setPushModalOpen(false)}
-                className="squircle-sm border border-[#E4E4E7] bg-white px-3.5 py-2 text-xs font-semibold text-[#52525B] hover:bg-[#F4F4F5]"
+                className="squircle-sm border border-[#CFE4D8] bg-white px-4 py-2 text-xs font-semibold text-[#3F5B4D] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
               >
                 Close
               </button>
               <button
                 type="submit"
                 disabled={gh.pushingReadme}
-                className="squircle-sm inline-flex items-center gap-1.5 bg-[#18181B] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#27272A] disabled:opacity-60"
+                className="squircle-sm inline-flex items-center gap-1.5 bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#047857] disabled:opacity-60"
               >
-                <GitCommitHorizontal className="h-4 w-4 text-[#F59E0B]" />
+                <GitCommitHorizontal className="h-4 w-4 text-[#A3E635]" />
                 {gh.pushingReadme ? 'Pushing...' : 'Commit & Push'}
               </button>
             </div>

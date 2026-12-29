@@ -1,18 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Editor } from '@tiptap/react';
-import mdStudioLogo from './assets/md_logo_mark.svg';
+import { CheckCircle2, Star } from 'lucide-react';
 import { GitHubRepoConnectBar } from './components/GitHubRepoConnectBar';
 import { MarkTextReadmeEditor } from './components/MarkTextReadmeEditor';
 import { ShieldBuilderPanel } from './components/ShieldBuilderPanel';
 import { Alignment, CodeFormat, ShieldItem } from './types/studio';
-import { initGitHubSession } from './utils/githubRepoStore';
+import { initGitHubSession, useGitHubRepoState } from './utils/githubRepoStore';
 
 export function App() {
   const [trayItems, setTrayItems] = useState<ShieldItem[]>([]);
   const [align] = useState<Alignment>('center');
   const [format] = useState<CodeFormat>('markdown');
   const [toast, setToast] = useState<string | null>(null);
+  const [starCount, setStarCount] = useState<number | null>(null);
   const editorRef = useRef<Editor | null>(null);
+  const gh = useGitHubRepoState();
+
+  // Fetch GitHub repo star count (works automatically once repo is public, or via connected token)
+  useEffect(() => {
+    let cancelled = false;
+    const headers: Record<string, string> = {
+      Accept: 'application/vnd.github+json',
+    };
+    if (gh.token) {
+      headers.Authorization = `Bearer ${gh.token}`;
+    }
+    fetch('https://api.github.com/repos/shaikhnafiz/MDStudio', { headers })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { stargazers_count?: number } | null) => {
+        if (!cancelled && typeof data?.stargazers_count === 'number') {
+          setStarCount(data.stargazers_count);
+        }
+      })
+      .catch(() => {
+        // Ignore silently when repo is private or offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [gh.token]);
 
   // Prevent accidental browser file navigation when dropping an image outside a drop zone
   useEffect(() => {
@@ -112,27 +138,42 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F7F5] text-[#18181B]">
-      <header className="relative z-50 border-b border-[#E4E4E7] bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1680px] items-center justify-between gap-4 px-5 py-2.5 sm:px-7">
-          <div className="flex items-center gap-3">
-            <img
-              src={mdStudioLogo}
-              alt="MDStudio Logo"
-              className="h-9 w-auto shrink-0 object-contain"
-            />
-            <div className="flex items-center gap-2.5">
-              <h1 className="font-editorial text-lg font-bold leading-tight text-[#111827]">
-                MDStudio
-              </h1>
-              <span className="hidden text-[#D4D4D8] sm:inline">/</span>
-              <span className="hidden rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-0.5 font-code text-[11px] font-medium text-[#71717A] sm:inline">
-                github readme studio
-              </span>
-            </div>
+    <div className="min-h-screen bg-[#F2FBF6] text-[#0F1F18]">
+      <header className="relative z-50 border-b border-[#D5E9DD] bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-5 py-3 sm:px-7">
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href="/"
+              className="flex items-baseline gap-0.5 text-2xl font-extrabold tracking-tight text-[#0F1F18] transition hover:opacity-85"
+            >
+              <span className="text-[#059669]">MD</span>
+              <span>Studio</span>
+              <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[#65A30D]" />
+            </a>
+            <span className="hidden text-[#B7DEC9] sm:inline">/</span>
+            <span className="hidden rounded-lg border border-[#D5E9DD] bg-[#F2FBF6] px-2.5 py-1 font-code text-xs font-semibold text-[#2E5240] sm:inline">
+              github readme studio
+            </span>
           </div>
 
-          <GitHubRepoConnectBar />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href="https://github.com/shaikhnafiz/MDStudio"
+              target="_blank"
+              rel="noreferrer"
+              className="squircle-sm inline-flex items-center gap-2 border border-[#CFE4D8] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F1F18] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+            >
+              <Star className="h-4 w-4 fill-[#84CC16] text-[#65A30D]" />
+              <span>Star</span>
+              {starCount !== null && (
+                <span className="rounded-md bg-[#DCFCE7] px-2 py-0.5 font-code text-xs font-bold text-[#065F46]">
+                  {starCount}
+                </span>
+              )}
+            </a>
+
+            <GitHubRepoConnectBar />
+          </div>
         </div>
       </header>
 
@@ -152,8 +193,9 @@ export function App() {
       </main>
 
       {toast && (
-        <div className="squircle fixed bottom-5 right-5 z-50 border border-black/10 bg-[#18181B] px-4 py-2.5 text-sm font-medium text-white shadow-lg">
-          {toast}
+        <div className="squircle fixed bottom-5 right-5 z-50 flex items-center gap-2.5 border border-[#A7F3D0] bg-[#0F241A] px-4 py-3 text-sm font-semibold text-white shadow-xl">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4ADE80]" />
+          <span>{toast}</span>
         </div>
       )}
     </div>

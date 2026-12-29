@@ -55,26 +55,26 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`squircle-sm flex w-full items-center justify-between gap-2 border border-[#E4E4E7] bg-[#FAFAFA] text-left text-[#18181B] transition hover:border-[#D4D4D8] hover:bg-white focus:border-[#D97706] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706]/15 ${
-          compact ? 'px-2.5 py-1.5 text-sm' : 'px-3 py-2 text-sm'
+        className={`squircle-sm flex w-full items-center justify-between gap-2 border border-[#CFE4D8] bg-[#F8FCFA] text-left text-[#0F1F18] transition hover:border-[#10B981] hover:bg-white focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 ${
+          compact ? 'px-3 py-2 text-sm' : 'px-3.5 py-2.5 text-[15px]'
         }`}
       >
         <span className="truncate font-medium">
           {selected ? selected.label : placeholder}
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#71717A] transition-transform ${
-            open ? 'rotate-180 text-[#D97706]' : ''
+          className={`h-4 w-4 shrink-0 text-[#527362] transition-transform ${
+            open ? 'rotate-180 text-[#059669]' : ''
           }`}
         />
       </button>
 
       {open && (
-        <div className="squircle absolute left-0 top-full z-50 mt-1.5 max-h-64 w-full min-w-[180px] overflow-y-auto border border-[#E4E4E7] bg-white p-1 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.14)]">
+        <div className="squircle absolute left-0 top-full z-50 mt-1.5 max-h-68 w-full min-w-[200px] overflow-y-auto border border-[#CFE4D8] bg-white p-1.5 shadow-[0_14px_34px_-8px_rgba(6,78,59,0.16)]">
           {Object.entries(grouped).map(([groupName, items]) => (
             <div key={groupName}>
               {groupName && (
-                <div className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                <div className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-[#527362]">
                   {groupName}
                 </div>
               )}
@@ -88,14 +88,14 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                       onChange(opt.value);
                       setOpen(false);
                     }}
-                    className={`squircle-sm flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-sm transition ${
+                    className={`squircle-sm flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition ${
                       isSelected
-                        ? 'bg-[#FEF3C7]/70 font-semibold text-[#92400E]'
-                        : 'text-[#18181B] hover:bg-[#F4F4F5]'
+                        ? 'bg-[#DCFCE7] font-semibold text-[#065F46]'
+                        : 'text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
                     }`}
                   >
                     <span className="truncate">{opt.label}</span>
-                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />}
+                    {isSelected && <Check className="h-4 w-4 shrink-0 text-[#059669]" />}
                   </button>
                 );
               })}
