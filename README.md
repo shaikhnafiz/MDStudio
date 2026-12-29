@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://mdstudiox.vercel.app/" target="_blank" rel="noreferrer"><img src="https://img.shields.io/badge/Live_Website-mdstudiox.vercel.app-059669?style=flat&labelColor=0f172a&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiA%2BIDxwYXRoIGQ9Ik0xNSAzaDZ2NiIgLz4gPHBhdGggZD0iTTEwIDE0IDIxIDMiIC8%2BIDxwYXRoIGQ9Ik0xOCAxM3Y2YTIgMiAwIDAgMS0yIDJINWEyIDIgMCAwIDEtMi0yVjhhMiAyIDAgMCAxIDItMmg2IiAvPiA8L3N2Zz4%3D" alt="Live Website" /></a>
   <a href="https://github.com/shaikhnafiz/MDStudio/stargazers" target="_blank" rel="noreferrer"><img src="https://img.shields.io/github/stars/shaikhnafiz/MDStudio?style=flat&logo=github&color=65a30d&labelColor=0f172a" alt="GitHub Stars" /></a>
-  <a href="./LICENSE" target="_blank" rel="noreferrer"><img src="https://img.shields.io/github/license/shaikhnafiz/MDStudio?style=flat&color=059669&labelColor=0f172a" alt="MIT License" /></a>
+  <a href="https://github.com/shaikhnafiz/MDStudio/blob/main/LICENSE" target="_blank" rel="noreferrer"><img src="https://img.shields.io/github/license/shaikhnafiz/MDStudio?style=flat&color=22c55e&logo=opensourceinitiative&logoColor=white" alt="License" /></a>
 </p>
 
 <p align="center">
