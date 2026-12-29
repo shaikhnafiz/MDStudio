@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/MDStudio-github-banner.png" alt="MDStudio - GitHub README Studio" width="100%" />
+  <img src="assets/MDStudio-github-banner.png" alt="MDStudio - GitHub README Studio" width="100%" />
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
 ## Workspace Showcase
 
 <p align="center">
-  <img src="./assets/Initial%20page-1.png" alt="MDStudio Custom Shield Builder and Distraction-Free README Canvas" width="100%" />
+  <img src="assets/studio-custom-builder.png" alt="MDStudio Custom Shield Builder and Distraction-Free README Canvas" width="100%" />
   <br />
   <sub><strong>Custom Shield Builder &amp; Rich-Text Canvas:</strong> Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right.</sub>
 </p>
@@ -35,7 +35,7 @@
 <br />
 
 <p align="center">
-  <img src="./assets/Initial%20page-2.png" alt="MDStudio Tech Stack Presets and Full Workspace" width="100%" />
+  <img src="assets/studio-presets-workspace.png" alt="MDStudio Tech Stack Presets and Full Workspace" width="100%" />
   <br />
   <sub><strong>Instant Tech Stack Presets:</strong> Browse curated stack badges across Frontend, Backend, Languages, Databases, DevOps, and Social categories with one-click insertion.</sub>
 </p>
@@ -47,14 +47,14 @@ Build badges that match your brand down to the hex code. Pick styles (`For The B
 <table>
   <tr>
     <td align="center" width="50%" valign="top">
-      <img src="./assets/3000+brand-icon.png" alt="3,000+ Brand Icons Picker" width="88%" />
+      <img src="assets/picker-brand-icons.png" alt="3,000+ Brand Icons Picker" width="88%" />
       <br /><br />
       <strong>3,000+ Brand Icons</strong>
       <br />
       <sub>Search thousands of official technology, framework, cloud, and developer brand slugs with instant live badge previews.</sub>
     </td>
     <td align="center" width="50%" valign="top">
-      <img src="./assets/1500+custome%20icon.png" alt="1,500+ Custom UI Icons Picker" width="88%" />
+      <img src="assets/picker-ui-icons.png" alt="1,500+ Custom UI Icons Picker" width="88%" />
       <br /><br />
       <strong>1,500+ Custom UI Icons</strong>
       <br />
