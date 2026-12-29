@@ -114,7 +114,7 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
   };
 
   const inputCls =
-    'squircle-sm w-full border border-[#E5DEC9] bg-[#FAF7F2] px-3.5 py-2 text-[15px] text-[#1C1917] placeholder:text-[#A8A29E] transition focus:border-[#D98A0F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F6A612]/25';
+    'squircle-sm w-full border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2 text-sm text-[#18181B] placeholder:text-[#A1A1AA] transition focus:border-[#D97706] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706]/15';
 
   return (
     <NodeViewWrapper
@@ -122,20 +122,20 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
       onClick={(e: React.MouseEvent) => e.stopPropagation()}
       className={`squircle my-6 border p-5 transition ${
         selected
-          ? 'border-[#D98A0F] bg-white shadow-sm'
-          : 'border-[#E5DEC9] bg-[#FAF7F2]/85'
+          ? 'border-[#D97706] bg-white shadow-sm'
+          : 'border-[#E4E4E7] bg-[#FAFAFA]/70'
       }`}
     >
-      {/* Spacious Mode & Alignment Toolbar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#EDE5D2] pb-3">
+      {/* Mode & Alignment Toolbar */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] pb-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => updateAttributes({ mode: 'youtube' })}
             className={`squircle-sm flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition ${
               mode === 'youtube'
-                ? 'bg-[#D98A0F] text-white'
-                : 'bg-white text-[#57534E] ring-1 ring-[#E5DEC9] hover:text-[#1C1917]'
+                ? 'bg-[#18181B] text-white'
+                : 'bg-white text-[#52525B] ring-1 ring-[#E4E4E7] hover:text-[#18181B]'
             }`}
           >
             <Play className="h-3.5 w-3.5" />
@@ -147,8 +147,8 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
             onClick={() => updateAttributes({ mode: 'autoplay' })}
             className={`squircle-sm flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition ${
               mode === 'autoplay'
-                ? 'bg-[#D98A0F] text-white'
-                : 'bg-white text-[#57534E] ring-1 ring-[#E5DEC9] hover:text-[#1C1917]'
+                ? 'bg-[#18181B] text-white'
+                : 'bg-white text-[#52525B] ring-1 ring-[#E4E4E7] hover:text-[#18181B]'
             }`}
           >
             <Repeat className="h-3.5 w-3.5" />
@@ -160,8 +160,8 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
             onClick={() => updateAttributes({ mode: 'github-mp4' })}
             className={`squircle-sm flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition ${
               mode === 'github-mp4'
-                ? 'bg-[#D98A0F] text-white'
-                : 'bg-white text-[#57534E] ring-1 ring-[#E5DEC9] hover:text-[#1C1917]'
+                ? 'bg-[#18181B] text-white'
+                : 'bg-white text-[#52525B] ring-1 ring-[#E4E4E7] hover:text-[#18181B]'
             }`}
           >
             <Film className="h-3.5 w-3.5" />
@@ -172,14 +172,14 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           {mode !== 'github-mp4' && (
             <>
-              <div className="squircle-sm flex items-center gap-0.5 bg-white p-0.5 ring-1 ring-[#E5DEC9]">
+              <div className="squircle-sm flex items-center gap-0.5 bg-white p-0.5 ring-1 ring-[#E4E4E7]">
                 {(['100%', '85%', '70%'] as const).map((w) => (
                   <button
                     key={w}
                     type="button"
                     onClick={() => updateAttributes({ width: w })}
                     className={`squircle-sm px-2 py-0.5 text-xs font-semibold ${
-                      width === w ? 'bg-[#FEF3C7] text-[#90620A]' : 'text-[#57534E]'
+                      width === w ? 'bg-[#FEF3C7] text-[#92400E]' : 'text-[#52525B]'
                     }`}
                   >
                     {w}
@@ -187,12 +187,12 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
                 ))}
               </div>
 
-              <div className="squircle-sm flex items-center gap-0.5 bg-white p-0.5 ring-1 ring-[#E5DEC9]">
+              <div className="squircle-sm flex items-center gap-0.5 bg-white p-0.5 ring-1 ring-[#E4E4E7]">
                 <button
                   type="button"
                   onClick={() => updateAttributes({ align: 'left' })}
                   className={`squircle-sm p-1 ${
-                    align === 'left' ? 'bg-[#D98A0F] text-white' : 'text-[#57534E]'
+                    align === 'left' ? 'bg-[#18181B] text-white' : 'text-[#52525B]'
                   }`}
                 >
                   <AlignLeft className="h-3.5 w-3.5" />
@@ -201,7 +201,7 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
                   type="button"
                   onClick={() => updateAttributes({ align: 'center' })}
                   className={`squircle-sm p-1 ${
-                    align === 'center' ? 'bg-[#D98A0F] text-white' : 'text-[#57534E]'
+                    align === 'center' ? 'bg-[#18181B] text-white' : 'text-[#52525B]'
                   }`}
                 >
                   <AlignCenter className="h-3.5 w-3.5" />
@@ -223,7 +223,7 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
       </div>
 
       {/* Larger, Clean Preview Card */}
-      <div className="squircle space-y-3.5 border border-[#E5DEC9] bg-white p-4">
+      <div className="squircle space-y-3.5 border border-[#E4E4E7] bg-white p-4">
         <input
           ref={fileRef}
           type="file"
@@ -237,13 +237,13 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
         />
 
         {mode === 'github-mp4' ? (
-          <div className="flex h-48 flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#D6CFC2] bg-[#FAF7F2] px-6 text-center">
-            <Film className="mb-2 h-7 w-7 text-[#D98A0F]" />
-            <p className="text-base font-semibold text-[#292524]">
+          <div className="flex h-48 flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#D4D4D8] bg-[#FAFAFA] px-6 text-center">
+            <Film className="mb-2 h-7 w-7 text-[#D97706]" />
+            <p className="text-base font-semibold text-[#18181B]">
               GitHub Native Video Player
             </p>
-            <p className="mt-1 text-sm text-[#78716C]">
-              Paste a <code className="rounded bg-white px-1.5 py-0.5">github.com/user-attachments/assets/...</code> URL below to render GitHub&apos;s built-in video player.
+            <p className="mt-1 text-sm text-[#71717A]">
+              Paste a <code className="rounded bg-white px-1.5 py-0.5 ring-1 ring-[#E4E4E7]">github.com/user-attachments/assets/...</code> URL below to render GitHub&apos;s built-in video player.
             </p>
           </div>
         ) : (
@@ -263,8 +263,8 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
             }}
             className={`group/vid relative flex min-h-[240px] flex-col items-center justify-center gap-3 overflow-hidden rounded-xl ${
               resolvedPreviewImg
-                ? 'bg-[#FAF7F2] p-4'
-                : 'border-2 border-dashed border-[#D6CFC2] bg-[#FAF7F2] px-6 text-center'
+                ? 'bg-[#FAFAFA] p-4'
+                : 'border-2 border-dashed border-[#D4D4D8] bg-[#FAFAFA] px-6 text-center'
             } ${mode === 'autoplay' ? 'cursor-pointer' : ''}`}
           >
             {resolvedPreviewImg ? (
@@ -293,11 +293,11 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
             ) : (
               <>
                 {mode === 'autoplay' ? (
-                  <Repeat className="h-8 w-8 text-[#D98A0F]" />
+                  <Repeat className="h-8 w-8 text-[#D97706]" />
                 ) : (
-                  <Play className="h-8 w-8 text-[#D98A0F]" />
+                  <Play className="h-8 w-8 text-[#D97706]" />
                 )}
-                <p className="text-base font-semibold text-[#292524]">
+                <p className="text-base font-semibold text-[#18181B]">
                   {mode === 'autoplay'
                     ? 'Drop GIF / Animated WebP here or paste URL below'
                     : 'Paste a YouTube video link below (clean cover, no play button)'}
@@ -339,9 +339,9 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setPickerOpen(true)}
-                  className="squircle-sm inline-flex shrink-0 items-center gap-1.5 border border-[#DDD4C0] border-b-[3px] bg-white px-3 py-2 text-xs font-bold text-[#90620A] transition hover:border-[#D98A0F] hover:bg-[#FEF3C7]/60"
+                  className="squircle-sm inline-flex shrink-0 items-center gap-1.5 border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#18181B] shadow-2xs transition hover:border-[#D97706] hover:bg-[#FFFBEB]"
                 >
-                  <FolderGit2 className="h-4 w-4 text-[#D98A0F]" />
+                  <FolderGit2 className="h-4 w-4 text-[#D97706]" />
                   Pick from Repo
                 </button>
               </CustomTooltip>
@@ -384,16 +384,16 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
         </div>
 
         {/* Custom Watch / Play Shield Section */}
-        <div className="squircle-sm border border-[#E5DEC9] bg-[#FAF7F2] p-3.5">
+        <div className="squircle-sm border border-[#E4E4E7] bg-[#FAFAFA] p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#1C1917]">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#18181B]">
               <input
                 type="checkbox"
                 checked={showShield}
                 onChange={(e) => updateAttributes({ showShield: e.target.checked })}
-                className="h-4 w-4 accent-[#D98A0F]"
+                className="h-4 w-4 accent-[#D97706]"
               />
-              <Shield className="h-4 w-4 text-[#B4690E]" />
+              <Shield className="h-4 w-4 text-[#D97706]" />
               Add Custom Watch / Play Shield Below Video
             </label>
             {showShield && (
@@ -402,7 +402,7 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
           </div>
 
           {showShield && (
-            <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-[#E5DEC9] pt-3 sm:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-[#E4E4E7] pt-3 sm:grid-cols-2">
               <input
                 type="text"
                 value={shieldLabel}
@@ -447,8 +447,8 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
       </div>
 
       {/* Note explaining GitHub behavior */}
-      <div className="squircle-sm mt-4 flex items-start gap-2.5 border border-[#E5DEC9] bg-[#F5EFE0]/70 px-3.5 py-2.5 text-sm leading-relaxed text-[#57534E]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#B4690E]" />
+      <div className="squircle-sm mt-4 flex items-start gap-2.5 border border-[#E4E4E7] bg-[#F4F4F5]/70 px-3.5 py-2.5 text-sm leading-relaxed text-[#52525B]">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
         <span>
           {mode === 'autoplay'
             ? 'GitHub strips <video autoplay>, so GIF / Animated WebP gives a clean looping demo with no play button.'

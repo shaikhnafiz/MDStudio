@@ -112,22 +112,23 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FBF7EE] text-[#292524]">
-      <header className="relative z-50 border-b border-[#E8E0CB] bg-[#FCF9F0]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1680px] items-center justify-between gap-4 px-5 py-3 sm:px-7">
+    <div className="min-h-screen bg-[#F7F7F5] text-[#18181B]">
+      <header className="relative z-50 border-b border-[#E4E4E7] bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1680px] items-center justify-between gap-4 px-5 py-2.5 sm:px-7">
           <div className="flex items-center gap-3">
             <img
               src={mdStudioLogo}
               alt="MDStudio Logo"
-              className="h-10 w-auto shrink-0 object-contain"
+              className="h-9 w-auto shrink-0 object-contain"
             />
-            <div>
-              <h1 className="font-editorial text-xl font-bold leading-tight tracking-tight text-[#1C1917]">
+            <div className="flex items-center gap-2.5">
+              <h1 className="font-editorial text-lg font-bold leading-tight text-[#111827]">
                 MDStudio
               </h1>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8C7A5B]">
+              <span className="hidden text-[#D4D4D8] sm:inline">/</span>
+              <span className="hidden rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-0.5 font-code text-[11px] font-medium text-[#71717A] sm:inline">
                 github readme studio
-              </p>
+              </span>
             </div>
           </div>
 
@@ -151,7 +152,7 @@ export function App() {
       </main>
 
       {toast && (
-        <div className="squircle fixed bottom-5 right-5 z-50 border border-[#D98A0F]/60 bg-[#1C1917] px-4 py-2.5 text-sm font-semibold text-[#FEF3C7] shadow-lg">
+        <div className="squircle fixed bottom-5 right-5 z-50 border border-black/10 bg-[#18181B] px-4 py-2.5 text-sm font-medium text-white shadow-lg">
           {toast}
         </div>
       )}

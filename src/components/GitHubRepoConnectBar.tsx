@@ -68,7 +68,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
 
   if (gh.loadingSession) {
     return (
-      <div className="squircle-sm border border-[#E5DEC9] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#78716C]">
+      <div className="squircle-sm border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-xs font-medium text-[#71717A]">
         Checking GitHub...
       </div>
     );
@@ -81,18 +81,18 @@ export const GitHubRepoConnectBar: React.FC = () => {
           {gh.configured ? (
             <a
               href="/api/github/login"
-              className="squircle-sm inline-flex items-center gap-2 border border-[#1C1917] border-b-[3px] bg-[#292524] px-3.5 py-2 text-xs font-bold text-[#FEF3C7] shadow-xs transition hover:bg-[#1C1917] active:translate-y-px"
+              className="squircle-sm inline-flex items-center gap-2 bg-[#18181B] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#27272A] active:scale-[0.98]"
             >
-              <Github className="h-4 w-4 text-[#F6A612]" />
+              <Github className="h-3.5 w-3.5 text-[#F59E0B]" />
               Connect GitHub Repo
             </a>
           ) : (
             <button
               type="button"
               onClick={() => setShowSetupInfo((v) => !v)}
-              className="squircle-sm inline-flex items-center gap-2 border border-[#DFD6BF] border-b-[3px] bg-white px-3.5 py-2 text-xs font-bold text-[#57534E] transition hover:border-[#D98A0F] hover:text-[#1C1917]"
+              className="squircle-sm inline-flex items-center gap-2 border border-[#E4E4E7] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#18181B] shadow-2xs transition hover:border-[#D4D4D8] hover:bg-[#FAFAFA] active:scale-[0.98]"
             >
-              <Github className="h-4 w-4 text-[#D98A0F]" />
+              <Github className="h-3.5 w-3.5 text-[#D97706]" />
               Connect GitHub Repo
             </button>
           )}
@@ -100,13 +100,13 @@ export const GitHubRepoConnectBar: React.FC = () => {
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           {/* User Badge */}
-          <div className="squircle-sm hidden items-center gap-1.5 border border-[#E5DEC9] bg-[#FAF7F2] px-2.5 py-1.5 sm:inline-flex">
+          <div className="squircle-sm hidden items-center gap-1.5 border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 sm:inline-flex">
             <img
               src={gh.connectedUser.avatar_url}
               alt={gh.connectedUser.login}
-              className="h-5 w-5 rounded-full border border-[#DFD6BF]"
+              className="h-5 w-5 rounded-full border border-[#E4E4E7]"
             />
-            <span className="text-xs font-semibold text-[#292524]">
+            <span className="text-xs font-medium text-[#18181B]">
               @{gh.connectedUser.login}
             </span>
           </div>
@@ -119,16 +119,16 @@ export const GitHubRepoConnectBar: React.FC = () => {
                 setRepoDropdownOpen((v) => !v);
                 setBranchDropdownOpen(false);
               }}
-              className="squircle-sm inline-flex items-center gap-2 border border-[#DDD4C0] border-b-[3px] bg-white px-3 py-1.5 text-xs font-bold text-[#1C1917] transition hover:border-[#D98A0F]"
+              className="squircle-sm inline-flex items-center gap-2 border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181B] shadow-2xs transition hover:border-[#D4D4D8] hover:bg-[#FAFAFA]"
             >
               {gh.selectedRepo ? (
                 gh.selectedRepo.private ? (
-                  <Lock className="h-3.5 w-3.5 text-[#D98A0F]" />
+                  <Lock className="h-3.5 w-3.5 text-[#D97706]" />
                 ) : (
-                  <Globe className="h-3.5 w-3.5 text-[#65A30D]" />
+                  <Globe className="h-3.5 w-3.5 text-[#16A34A]" />
                 )
               ) : (
-                <FolderGit2 className="h-3.5 w-3.5 text-[#D98A0F]" />
+                <FolderGit2 className="h-3.5 w-3.5 text-[#D97706]" />
               )}
               <span className="max-w-[180px] truncate">
                 {gh.loadingRepos
@@ -137,26 +137,26 @@ export const GitHubRepoConnectBar: React.FC = () => {
                     ? gh.selectedRepo.full_name
                     : 'Select Public / Private Repo'}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#78716C]" />
+              <ChevronDown className="h-3.5 w-3.5 text-[#71717A]" />
             </button>
 
             {repoDropdownOpen && (
-              <div className="squircle absolute right-0 top-full z-50 mt-2 w-80 border border-[#DFD6BF] bg-[#FCF9F0] p-2.5 shadow-xl">
+              <div className="squircle absolute right-0 top-full z-50 mt-2 w-80 border border-[#E4E4E7] bg-white p-2.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.14)]">
                 <div className="relative mb-2">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8A29E]" />
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A1A1AA]" />
                   <input
                     type="text"
                     value={repoSearch}
                     onChange={(e) => setRepoSearch(e.target.value)}
                     placeholder="Search public or private repo..."
                     autoFocus
-                    className="squircle-sm w-full border border-[#DDD4C0] bg-white py-1.5 pl-8 pr-3 text-xs text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#D98A0F] focus:outline-none"
+                    className="squircle-sm w-full border border-[#E4E4E7] bg-[#FAFAFA] py-1.5 pl-8 pr-3 text-xs text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#D97706] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
                   {filteredRepos.length === 0 ? (
-                    <p className="py-4 text-center text-xs text-[#78716C]">
+                    <p className="py-4 text-center text-xs text-[#71717A]">
                       No repositories found.
                     </p>
                   ) : (
@@ -169,23 +169,23 @@ export const GitHubRepoConnectBar: React.FC = () => {
                           onClick={() => handleSelectRepo(repo)}
                           className={`squircle-sm flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left text-xs transition ${
                             active
-                              ? 'bg-[#FEF3C7] font-bold text-[#90620A]'
-                              : 'text-[#292524] hover:bg-[#F3EDE0]'
+                              ? 'bg-[#FEF3C7]/70 font-semibold text-[#92400E]'
+                              : 'text-[#18181B] hover:bg-[#F4F4F5]'
                           }`}
                         >
                           <span className="flex min-w-0 items-center gap-2">
                             {repo.private ? (
-                              <Lock className="h-3.5 w-3.5 shrink-0 text-[#D98A0F]" />
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />
                             ) : (
-                              <Globe className="h-3.5 w-3.5 shrink-0 text-[#65A30D]" />
+                              <Globe className="h-3.5 w-3.5 shrink-0 text-[#16A34A]" />
                             )}
                             <span className="truncate">{repo.full_name}</span>
                           </span>
                           <span className="flex shrink-0 items-center gap-1.5">
-                            <span className="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#78716C]">
+                            <span className="rounded bg-[#F4F4F5] px-1.5 py-0.5 text-[10px] font-medium text-[#71717A]">
                               {repo.private ? 'Private' : 'Public'}
                             </span>
-                            {active && <Check className="h-3.5 w-3.5 text-[#90620A]" />}
+                            {active && <Check className="h-3.5 w-3.5 text-[#D97706]" />}
                           </span>
                         </button>
                       );
@@ -205,15 +205,15 @@ export const GitHubRepoConnectBar: React.FC = () => {
                   setBranchDropdownOpen((v) => !v);
                   setRepoDropdownOpen(false);
                 }}
-                className="squircle-sm inline-flex items-center gap-1.5 border border-[#E5DEC9] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#57534E] hover:border-[#D98A0F] hover:text-[#1C1917]"
+                className="squircle-sm inline-flex items-center gap-1.5 border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#52525B] shadow-2xs hover:border-[#D4D4D8] hover:text-[#18181B]"
               >
-                <GitBranch className="h-3.5 w-3.5 text-[#D98A0F]" />
+                <GitBranch className="h-3.5 w-3.5 text-[#D97706]" />
                 <span>{gh.selectedBranch}</span>
                 <ChevronDown className="h-3 w-3" />
               </button>
 
               {branchDropdownOpen && (
-                <div className="squircle absolute right-0 top-full z-50 mt-2 max-h-56 w-48 space-y-1 overflow-y-auto border border-[#DFD6BF] bg-[#FCF9F0] p-1.5 shadow-xl">
+                <div className="squircle absolute right-0 top-full z-50 mt-2 max-h-56 w-48 space-y-1 overflow-y-auto border border-[#E4E4E7] bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.14)]">
                   {(gh.branches.length > 0 ? gh.branches : [gh.selectedBranch]).map((b) => (
                     <button
                       key={b}
@@ -226,12 +226,12 @@ export const GitHubRepoConnectBar: React.FC = () => {
                       }}
                       className={`squircle-sm flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs ${
                         b === gh.selectedBranch
-                          ? 'bg-[#FEF3C7] font-bold text-[#90620A]'
-                          : 'text-[#292524] hover:bg-[#F3EDE0]'
+                          ? 'bg-[#FEF3C7]/70 font-semibold text-[#92400E]'
+                          : 'text-[#18181B] hover:bg-[#F4F4F5]'
                       }`}
                     >
                       <span className="truncate">{b}</span>
-                      {b === gh.selectedBranch && <Check className="h-3.5 w-3.5" />}
+                      {b === gh.selectedBranch && <Check className="h-3.5 w-3.5 text-[#D97706]" />}
                     </button>
                   ))}
                 </div>
@@ -255,10 +255,10 @@ export const GitHubRepoConnectBar: React.FC = () => {
                     refreshRepoTree(gh.selectedRepo, gh.selectedBranch, gh.token);
                   }
                 }}
-                className="squircle-sm inline-flex items-center gap-1.5 border border-[#E5DEC9] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-semibold text-[#57534E] hover:border-[#D98A0F] hover:text-[#1C1917]"
+                className="squircle-sm inline-flex items-center gap-1.5 border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] hover:border-[#D4D4D8] hover:bg-white hover:text-[#18181B]"
               >
                 <RefreshCw
-                  className={`h-3.5 w-3.5 text-[#65A30D] ${
+                  className={`h-3.5 w-3.5 text-[#16A34A] ${
                     gh.loadingTree ? 'animate-spin' : ''
                   }`}
                 />
@@ -272,7 +272,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
             <button
               type="button"
               onClick={disconnectGitHub}
-              className="squircle-sm inline-flex items-center gap-1 border border-[#E5DEC9] bg-white p-1.5 text-xs font-semibold text-[#78716C] hover:border-[#DC2626]/40 hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+              className="squircle-sm inline-flex items-center gap-1 border border-[#E4E4E7] bg-white p-1.5 text-xs font-medium text-[#71717A] hover:border-[#DC2626]/30 hover:bg-[#FEF2F2] hover:text-[#DC2626]"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
@@ -282,21 +282,21 @@ export const GitHubRepoConnectBar: React.FC = () => {
 
       {/* Compact Toast / Notice for Auth Errors or Success */}
       {(gh.authNotice || gh.error) && !showSetupInfo && (
-        <div className="squircle absolute right-0 top-full z-50 mt-2 w-80 border border-[#D98A0F]/45 bg-[#FCF9F0] p-3.5 text-xs text-[#292524] shadow-xl sm:w-96">
+        <div className="squircle absolute right-0 top-full z-50 mt-2 w-80 border border-[#E4E4E7] bg-white p-3.5 text-xs text-[#18181B] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.14)] sm:w-96">
           <div className="mb-1 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-bold text-[#90620A]">
-              <Info className="h-4 w-4 text-[#D98A0F]" />
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#B45309]">
+              <Info className="h-4 w-4 text-[#D97706]" />
               {gh.error ? 'GitHub Sync Error' : 'GitHub Connection'}
             </span>
             <button
               type="button"
               onClick={clearGitHubNotice}
-              className="rounded p-0.5 text-[#78716C] hover:text-[#1C1917]"
+              className="rounded p-0.5 text-[#71717A] hover:text-[#18181B]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          <p className="leading-relaxed text-[#57534E]">
+          <p className="leading-relaxed text-[#52525B]">
             {gh.error || gh.authNotice}
           </p>
         </div>
@@ -310,63 +310,63 @@ export const GitHubRepoConnectBar: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="squircle w-full max-w-lg border border-[#DFD6BF] bg-[#FCF9F0] p-5 text-sm text-[#292524] shadow-2xl"
+            className="squircle w-full max-w-lg border border-[#E4E4E7] bg-white p-5 text-sm text-[#18181B] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.2)]"
           >
-            <div className="mb-3 flex items-center justify-between border-b border-[#EDE5D2] pb-2.5">
+            <div className="mb-3 flex items-center justify-between border-b border-[#F4F4F5] pb-2.5">
               <div className="flex items-center gap-2">
-                <Github className="h-5 w-5 text-[#D98A0F]" />
-                <h2 className="font-editorial text-lg font-bold text-[#1C1917]">
+                <Github className="h-5 w-5 text-[#D97706]" />
+                <h2 className="font-editorial text-lg font-bold text-[#111827]">
                   Enable 1-Click GitHub Login
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setShowSetupInfo(false)}
-                className="squircle-sm p-1 text-[#78716C] hover:bg-[#EFE8D5] hover:text-[#1C1917]"
+                className="squircle-sm p-1 text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="mb-3 text-xs leading-relaxed text-[#57534E]">
+            <p className="mb-3 text-xs leading-relaxed text-[#52525B]">
               GitHub OAuth keys are not added to Vercel yet. Complete these 3 quick steps once so users can connect both Public and Private GitHub repos:
             </p>
 
-            <ol className="space-y-2.5 text-xs text-[#292524]">
-              <li className="squircle-sm border border-[#E5DEC9] bg-white p-3">
-                <p className="font-bold text-[#1C1917]">
+            <ol className="space-y-2.5 text-xs text-[#18181B]">
+              <li className="squircle-sm border border-[#E4E4E7] bg-[#FAFAFA] p-3">
+                <p className="font-semibold text-[#111827]">
                   1. Create a GitHub OAuth App
                 </p>
-                <p className="mt-1 text-[#57534E]">
+                <p className="mt-1 text-[#52525B]">
                   Open{' '}
                   <a
                     href="https://github.com/settings/developers"
                     target="_blank"
                     rel="noreferrer"
-                    className="font-semibold text-[#B4690E] underline"
+                    className="font-semibold text-[#D97706] underline"
                   >
                     GitHub Developer Settings
                   </a>{' '}
                   -&gt; <strong>OAuth Apps</strong> -&gt; <strong>New OAuth App</strong> and enter:
                 </p>
                 <div className="mt-2 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 rounded bg-[#FAF7F2] px-2.5 py-1.5 font-mono text-[11px]">
+                  <div className="flex items-center justify-between gap-2 rounded border border-[#E4E4E7] bg-white px-2.5 py-1.5 font-mono text-[11px]">
                     <span className="truncate">
                       <strong>Homepage:</strong> https://mdstudiox.vercel.app
                     </span>
                     <button
                       type="button"
                       onClick={() => copyText('home', 'https://mdstudiox.vercel.app')}
-                      className="shrink-0 text-[#90620A] hover:text-[#1C1917]"
+                      className="shrink-0 text-[#52525B] hover:text-[#18181B]"
                     >
                       {copiedField === 'home' ? (
-                        <Check className="h-3.5 w-3.5 text-[#65A30D]" />
+                        <Check className="h-3.5 w-3.5 text-[#16A34A]" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
                     </button>
                   </div>
-                  <div className="flex items-center justify-between gap-2 rounded bg-[#FAF7F2] px-2.5 py-1.5 font-mono text-[11px]">
+                  <div className="flex items-center justify-between gap-2 rounded border border-[#E4E4E7] bg-white px-2.5 py-1.5 font-mono text-[11px]">
                     <span className="truncate">
                       <strong>Callback:</strong> https://mdstudiox.vercel.app/api/github/callback
                     </span>
@@ -378,10 +378,10 @@ export const GitHubRepoConnectBar: React.FC = () => {
                           'https://mdstudiox.vercel.app/api/github/callback'
                         )
                       }
-                      className="shrink-0 text-[#90620A] hover:text-[#1C1917]"
+                      className="shrink-0 text-[#52525B] hover:text-[#18181B]"
                     >
                       {copiedField === 'cb' ? (
-                        <Check className="h-3.5 w-3.5 text-[#65A30D]" />
+                        <Check className="h-3.5 w-3.5 text-[#16A34A]" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
@@ -390,28 +390,28 @@ export const GitHubRepoConnectBar: React.FC = () => {
                 </div>
               </li>
 
-              <li className="squircle-sm border border-[#E5DEC9] bg-white p-3">
-                <p className="font-bold text-[#1C1917]">
+              <li className="squircle-sm border border-[#E4E4E7] bg-[#FAFAFA] p-3">
+                <p className="font-semibold text-[#111827]">
                   2. Add Environment Variables in Vercel
                 </p>
-                <p className="mt-1 text-[#57534E]">
+                <p className="mt-1 text-[#52525B]">
                   In Vercel Project -&gt; <strong>Settings -&gt; Environment Variables</strong>, add{' '}
-                  <code className="rounded bg-[#FAF7F2] px-1 py-0.5 text-[#90620A]">
+                  <code className="rounded bg-white px-1 py-0.5 text-[#B45309] ring-1 ring-[#E4E4E7]">
                     GITHUB_CLIENT_ID
                   </code>{' '}
                   and{' '}
-                  <code className="rounded bg-[#FAF7F2] px-1 py-0.5 text-[#90620A]">
+                  <code className="rounded bg-white px-1 py-0.5 text-[#B45309] ring-1 ring-[#E4E4E7]">
                     GITHUB_CLIENT_SECRET
                   </code>
                   .
                 </p>
               </li>
 
-              <li className="squircle-sm border border-[#E5DEC9] bg-white p-3">
-                <p className="font-bold text-[#1C1917]">
+              <li className="squircle-sm border border-[#E4E4E7] bg-[#FAFAFA] p-3">
+                <p className="font-semibold text-[#111827]">
                   3. Redeploy Vercel Project
                 </p>
-                <p className="mt-1 text-[#57534E]">
+                <p className="mt-1 text-[#52525B]">
                   Click <strong>Redeploy</strong> in Vercel Deployments, then refresh MDStudio.
                 </p>
               </li>

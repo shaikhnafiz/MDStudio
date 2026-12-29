@@ -124,12 +124,12 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`squircle-sm flex shrink-0 items-center justify-center border border-[#DDD4C0] bg-[#FCF9F0] p-1 transition hover:border-[#D98A0F] focus:outline-none focus:ring-2 focus:ring-[#F6A612]/25 ${
+        className={`squircle-sm flex shrink-0 items-center justify-center border border-[#E4E4E7] bg-white p-1 shadow-2xs transition hover:border-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#D97706]/20 ${
           compact ? 'h-9 w-9' : 'h-10 w-11'
         }`}
       >
         <span
-          className="squircle-tile h-full w-full border border-black/15"
+          className="squircle-tile h-full w-full border border-black/10"
           style={{ backgroundColor: `#${displayHex}` }}
         />
       </button>
@@ -139,17 +139,17 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({
         value={raw}
         onChange={(e) => onChange(e.target.value.replace(/^#/, ''))}
         placeholder="65a30d"
-        className={`squircle-sm w-full border border-[#DDD4C0] bg-[#FCF9F0] text-[#1C1917] placeholder:text-[#A8A29E] transition focus:border-[#D98A0F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F6A612]/25 ${
-          compact ? 'px-2.5 py-1.5 text-sm' : 'px-3 py-2 text-base'
+        className={`squircle-sm w-full border border-[#E4E4E7] bg-[#FAFAFA] text-[#18181B] placeholder:text-[#A1A1AA] transition focus:border-[#D97706] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706]/15 ${
+          compact ? 'px-2.5 py-1.5 text-sm' : 'px-3 py-2 text-sm'
         }`}
       />
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border border-[#DFD6BF] bg-[#FCF9F0] p-3 shadow-xl">
+        <div className="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border border-[#E4E4E7] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.14)]">
           <div
             ref={areaRef}
             onPointerDown={handleAreaPointerDown}
-            className="relative h-36 w-full cursor-crosshair overflow-hidden rounded-xl border border-[#DDD4C0]"
+            className="relative h-36 w-full cursor-crosshair overflow-hidden rounded-xl border border-[#E4E4E7]"
             style={{ backgroundColor: `hsl(${hsv.h}, 100%, 50%)` }}
           >
             <div className="absolute inset-0 bg-gradient-to-r from-white to-transparent" />

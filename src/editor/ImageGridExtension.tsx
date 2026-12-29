@@ -94,7 +94,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
   };
 
   const slotInputCls =
-    'squircle-sm w-full border border-[#E5DEC9] bg-[#FAF7F2] px-3.5 py-2 text-[15px] text-[#1C1917] placeholder:text-[#A8A29E] transition focus:border-[#D98A0F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F6A612]/25';
+    'squircle-sm w-full border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2 text-sm text-[#18181B] placeholder:text-[#A1A1AA] transition focus:border-[#D97706] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706]/15';
 
   return (
     <NodeViewWrapper
@@ -102,12 +102,12 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
       onClick={(e: React.MouseEvent) => e.stopPropagation()}
       className={`squircle my-6 border p-5 transition ${
         selected
-          ? 'border-[#D98A0F] bg-white shadow-sm'
-          : 'border-[#E5DEC9] bg-[#FAF7F2]/85'
+          ? 'border-[#D97706] bg-white shadow-sm'
+          : 'border-[#E4E4E7] bg-[#FAFAFA]/70'
       }`}
     >
       {/* Spacious Grid Toolbar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#EDE5D2] pb-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] pb-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
@@ -125,8 +125,8 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                   onClick={() => handleLayoutChange(opt.id)}
                   className={`squircle-sm flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition ${
                     layout === opt.id
-                      ? 'bg-[#D98A0F] text-white'
-                      : 'bg-white text-[#57534E] ring-1 ring-[#E5DEC9] hover:text-[#1C1917]'
+                      ? 'bg-[#18181B] text-white'
+                      : 'bg-white text-[#52525B] ring-1 ring-[#E4E4E7] hover:text-[#18181B]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -139,14 +139,14 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-3">
           {mode === 'html-table' && (
-            <div className="squircle-sm flex items-center gap-0.5 bg-white p-0.5 ring-1 ring-[#E5DEC9]">
+            <div className="squircle-sm flex items-center gap-0.5 bg-white p-0.5 ring-1 ring-[#E4E4E7]">
               {(['100%', '85%', '70%', '50%'] as const).map((w) => (
                 <button
                   key={w}
                   type="button"
                   onClick={() => updateAttributes({ width: w })}
                   className={`squircle-sm px-2 py-0.5 text-xs font-semibold ${
-                    width === w ? 'bg-[#FEF3C7] text-[#90620A]' : 'text-[#57534E]'
+                    width === w ? 'bg-[#FEF3C7] text-[#92400E]' : 'text-[#52525B]'
                   }`}
                 >
                   {w}
@@ -155,15 +155,15 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
             </div>
           )}
 
-          <div className="squircle-sm inline-flex items-center border border-[#DDD4C0] bg-[#EDE5D2] p-0.5 text-xs font-semibold">
+          <div className="squircle-sm inline-flex items-center bg-[#F4F4F5] p-0.5 text-xs font-semibold">
             <CustomTooltip label="Clean HTML table with placeholder box & comments">
               <button
                 type="button"
                 onClick={() => updateAttributes({ mode: 'html-table' })}
                 className={`squircle-sm px-2.5 py-1 transition ${
                   mode === 'html-table'
-                    ? 'bg-white text-[#1C1917] shadow-xs'
-                    : 'text-[#57534E] hover:text-[#1C1917]'
+                    ? 'bg-white text-[#18181B] shadow-xs ring-1 ring-black/[0.06]'
+                    : 'text-[#71717A] hover:text-[#18181B]'
                 }`}
               >
                 HTML
@@ -175,8 +175,8 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                 onClick={() => updateAttributes({ mode: 'markdown-table' })}
                 className={`squircle-sm px-2.5 py-1 transition ${
                   mode === 'markdown-table'
-                    ? 'bg-white text-[#90620A] shadow-xs'
-                    : 'text-[#57534E] hover:text-[#1C1917]'
+                    ? 'bg-white text-[#B45309] shadow-xs ring-1 ring-black/[0.06]'
+                    : 'text-[#71717A] hover:text-[#18181B]'
                 }`}
               >
                 MD Drop
@@ -184,12 +184,12 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
             </CustomTooltip>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#57534E]">
+          <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#52525B]">
             <input
               type="checkbox"
               checked={showCaptions}
               onChange={(e) => updateAttributes({ showCaptions: e.target.checked })}
-              className="h-4 w-4 accent-[#D98A0F]"
+              className="h-4 w-4 accent-[#D97706]"
             />
             Captions
           </label>
@@ -230,7 +230,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
           return (
             <div
               key={slot.id}
-              className="squircle flex flex-col gap-3 border border-[#E5DEC9] bg-white p-3.5"
+              className="squircle flex flex-col gap-3 border border-[#E4E4E7] bg-white p-3.5"
             >
               <input
                 ref={(el) => {
@@ -264,10 +264,10 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                 }}
                 className={`group/img relative flex h-52 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl transition ${
                   displaySrc
-                    ? 'bg-[#FAF7F2]'
+                    ? 'bg-[#FAFAFA]'
                     : isDraggingHere
-                      ? 'border-2 border-dashed border-[#D98A0F] bg-[#FEF3C7]/40'
-                      : 'border-2 border-dashed border-[#D6CFC2] bg-[#FAF7F2] hover:border-[#D98A0F]'
+                      ? 'border-2 border-dashed border-[#D97706] bg-[#FFFBEB]'
+                      : 'border-2 border-dashed border-[#D4D4D8] bg-[#FAFAFA] hover:border-[#D97706]'
                 }`}
               >
                 {displaySrc ? (
@@ -367,9 +367,9 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setPickerSlotId(slot.id)}
-                      className="squircle-sm inline-flex shrink-0 items-center gap-1.5 border border-[#DDD4C0] border-b-[3px] bg-white px-2.5 py-2 text-xs font-bold text-[#90620A] transition hover:border-[#D98A0F] hover:bg-[#FEF3C7]/60"
+                      className="squircle-sm inline-flex shrink-0 items-center gap-1.5 border border-[#E4E4E7] bg-white px-2.5 py-2 text-xs font-semibold text-[#18181B] shadow-2xs transition hover:border-[#D97706] hover:bg-[#FFFBEB]"
                     >
-                      <FolderGit2 className="h-4 w-4 text-[#D98A0F]" />
+                      <FolderGit2 className="h-4 w-4 text-[#D97706]" />
                       Repo
                     </button>
                   </CustomTooltip>
@@ -394,16 +394,16 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
       </div>
 
       {/* Note Box */}
-      <div className="squircle-sm mt-4 flex items-start gap-2.5 border border-[#E5DEC9] bg-[#F5EFE0]/70 px-3.5 py-2.5 text-sm leading-relaxed text-[#57534E]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#B4690E]" />
+      <div className="squircle-sm mt-4 flex items-start gap-2.5 border border-[#E4E4E7] bg-[#F4F4F5]/70 px-3.5 py-2.5 text-sm leading-relaxed text-[#52525B]">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
         <span>
           {mode === 'markdown-table' ? (
             <>
-              <strong>MD Drop Mode:</strong> In GitHub&apos;s editor, highlight <code className="rounded bg-white px-1 py-0.5 text-[#90620A]">DROP_IMAGE_1</code> and drag-drop your image directly there. (Or use <strong>HTML</strong> mode for no header row.)
+              <strong>MD Drop Mode:</strong> In GitHub&apos;s editor, highlight <code className="rounded bg-white px-1 py-0.5 text-[#B45309]">DROP_IMAGE_1</code> and drag-drop your image directly there. (Or use <strong>HTML</strong> mode for no header row.)
             </>
           ) : (
             <>
-              <strong>Note:</strong> Local dropped files are for <strong>initial preview only</strong>. If the image is saved in your repo&apos;s root <code className="rounded bg-white px-1 py-0.5 text-[#90620A]">/assets/</code> folder (e.g. <code className="rounded bg-white px-1 py-0.5 text-[#90620A]">./assets/image.png</code>), GitHub loads it automatically; otherwise re-upload/drag the image on GitHub after pushing. If you paste a real URL, no extra step is needed.
+              <strong>Note:</strong> Local dropped files are for <strong>initial preview only</strong>. If the image is saved in your repo&apos;s root <code className="rounded bg-white px-1 py-0.5 text-[#B45309]">/assets/</code> folder (e.g. <code className="rounded bg-white px-1 py-0.5 text-[#B45309]">./assets/image.png</code>), GitHub loads it automatically; otherwise upload via <strong>Repo</strong> or drag on GitHub after pushing.
             </>
           )}
         </span>

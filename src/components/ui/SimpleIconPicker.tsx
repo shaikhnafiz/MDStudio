@@ -173,7 +173,7 @@ export const SimpleIconPicker: React.FC<SimpleIconPickerProps> = ({
             value={isMoreVal ? activeMoreSlug : value}
             onChange={(e) => onChange(e.target.value)}
             placeholder="react, figma, rocket..."
-            className={`squircle-sm w-full border border-[#DDD4C0] bg-[#FCF9F0] py-2 pr-8 text-base text-[#1C1917] placeholder:text-[#A8A29E] transition focus:border-[#D98A0F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F6A612]/25 ${
+            className={`squircle-sm w-full border border-[#E4E4E7] bg-[#FAFAFA] py-2 pr-8 text-sm text-[#18181B] placeholder:text-[#A1A1AA] transition focus:border-[#D97706] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706]/15 ${
               previewIconUrl && !imgFailed ? 'pl-9' : 'pl-3'
             }`}
           />
@@ -181,7 +181,7 @@ export const SimpleIconPicker: React.FC<SimpleIconPickerProps> = ({
             <button
               type="button"
               onClick={() => onChange('')}
-              className="squircle-sm absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#78716C] hover:text-[#1C1917]"
+              className="squircle-sm absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#71717A] hover:text-[#18181B]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -191,22 +191,22 @@ export const SimpleIconPicker: React.FC<SimpleIconPickerProps> = ({
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="squircle flex h-[42px] shrink-0 items-center justify-center border border-[#CFC4AA] border-b-[4px] bg-gradient-to-b from-white to-[#F4EFE2] px-4 text-sm font-bold text-[#1C1917] shadow-[0_1px_0_rgba(255,255,255,0.8)_inset] transition hover:from-[#FCF9F0] hover:to-[#ECE4D1] active:translate-y-[2px] active:border-b-[2px]"
+          className="squircle-sm flex h-[38px] shrink-0 items-center justify-center border border-[#E4E4E7] bg-white px-3.5 text-sm font-semibold text-[#18181B] shadow-2xs transition hover:border-[#D4D4D8] hover:bg-[#FAFAFA] active:scale-[0.98]"
         >
           Icons
         </button>
       </div>
 
       {open && (
-        <div className="squircle absolute left-0 top-full z-50 mt-2 w-full min-w-[340px] border border-[#DFD6BF] bg-[#FCF9F0] p-3 shadow-xl">
-          <div className="squircle mb-2.5 grid grid-cols-2 gap-1 border border-[#DDD4C0] bg-[#EDE5D2] p-1 shadow-inner">
+        <div className="squircle absolute left-0 top-full z-50 mt-2 w-full min-w-[340px] border border-[#E4E4E7] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.14)]">
+          <div className="squircle-sm mb-2.5 grid grid-cols-2 gap-1 bg-[#F4F4F5] p-1">
             <button
               type="button"
               onClick={() => setSource('simple')}
-              className={`squircle-sm px-2.5 py-1.5 text-xs font-bold transition ${
+              className={`squircle-sm px-2.5 py-1.5 text-xs font-semibold transition ${
                 source === 'simple'
-                  ? 'border border-[#CFC4AA] border-b-[3px] bg-gradient-to-b from-white to-[#F7F3E8] text-[#1C1917]'
-                  : 'text-[#57534E] hover:text-[#1C1917]'
+                  ? 'bg-white text-[#18181B] shadow-xs ring-1 ring-black/[0.06]'
+                  : 'text-[#71717A] hover:text-[#18181B]'
               }`}
             >
               Brand Icons
@@ -214,10 +214,10 @@ export const SimpleIconPicker: React.FC<SimpleIconPickerProps> = ({
             <button
               type="button"
               onClick={() => setSource('more')}
-              className={`squircle-sm px-2.5 py-1.5 text-xs font-bold transition ${
+              className={`squircle-sm px-2.5 py-1.5 text-xs font-semibold transition ${
                 source === 'more'
-                  ? 'border border-[#CFC4AA] border-b-[3px] bg-gradient-to-b from-white to-[#F7F3E8] text-[#1C1917]'
-                  : 'text-[#57534E] hover:text-[#1C1917]'
+                  ? 'bg-white text-[#18181B] shadow-xs ring-1 ring-black/[0.06]'
+                  : 'text-[#71717A] hover:text-[#18181B]'
               }`}
             >
               More Icons
@@ -225,7 +225,7 @@ export const SimpleIconPicker: React.FC<SimpleIconPickerProps> = ({
           </div>
 
           <div className="relative mb-3">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#78716C]" />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#A1A1AA]" />
             <input
               type="text"
               autoFocus
@@ -236,7 +236,7 @@ export const SimpleIconPicker: React.FC<SimpleIconPickerProps> = ({
                   ? `Search ${allSimple.length > 500 ? '3,000+' : '95+'} brand slugs...`
                   : `Search ${allMore.length > 200 ? '1,500+' : ''} icon slugs (rocket, shield...)`
               }
-              className="squircle-sm w-full border border-[#DDD4C0] bg-white py-1.5 pl-9 pr-3 text-sm text-[#1C1917] transition focus:border-[#D98A0F] focus:outline-none focus:ring-2 focus:ring-[#F6A612]/25"
+              className="squircle-sm w-full border border-[#E4E4E7] bg-[#FAFAFA] py-1.5 pl-9 pr-3 text-sm text-[#18181B] transition focus:border-[#D97706] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D97706]/15"
             />
           </div>
 
@@ -255,8 +255,8 @@ export const SimpleIconPicker: React.FC<SimpleIconPickerProps> = ({
                     }}
                     className={`squircle-sm flex flex-col items-center gap-1.5 px-1.5 py-2 text-center transition ${
                       active
-                        ? 'bg-[#FEF3C7] text-[#90620A]'
-                        : 'text-[#292524] hover:bg-[#EFE8D5]'
+                        ? 'bg-[#FEF3C7]/70 text-[#92400E]'
+                        : 'text-[#18181B] hover:bg-[#F4F4F5]'
                     }`}
                   >
                     <img
@@ -303,8 +303,8 @@ export const SimpleIconPicker: React.FC<SimpleIconPickerProps> = ({
                     onClick={() => handleSelectMore(icon.slug)}
                     className={`squircle-sm flex flex-col items-center gap-1.5 px-1.5 py-2 text-center transition ${
                       active
-                        ? 'bg-[#FEF3C7] text-[#90620A]'
-                        : 'text-[#292524] hover:bg-[#EFE8D5]'
+                        ? 'bg-[#FEF3C7]/70 text-[#92400E]'
+                        : 'text-[#18181B] hover:bg-[#F4F4F5]'
                     }`}
                   >
                     {isLoading ? (

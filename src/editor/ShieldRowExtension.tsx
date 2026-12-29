@@ -557,7 +557,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
         : 'justify-start';
 
   const inputCls =
-    'squircle-sm w-full border border-[#DDD4C0] bg-white px-3 py-1.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#D98A0F] focus:outline-none focus:ring-2 focus:ring-[#F6A612]/25';
+    'squircle-sm w-full border border-[#E4E4E7] bg-white px-3 py-1.5 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#D97706] focus:outline-none focus:ring-2 focus:ring-[#D97706]/15';
 
   return (
     <NodeViewWrapper
@@ -565,7 +565,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
       onClick={(e: React.MouseEvent) => e.stopPropagation()}
       className="group relative my-4"
     >
-      {/* Zero-Gap Absolute Floating Pill Bar */}
+      {/* Floating Toolbar */}
       <div
         className={`absolute -top-9 left-1/2 z-30 -translate-x-1/2 transition-opacity ${
           selected || editingDraft
@@ -573,20 +573,20 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
             : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100'
         }`}
       >
-        <div className="squircle inline-flex items-center gap-1 border border-[#DFD6BF] bg-[#FCF9F0] px-2.5 py-1 shadow-md">
+        <div className="squircle inline-flex items-center gap-1 border border-[#E4E4E7] bg-white px-2.5 py-1 shadow-[0_8px_20px_-4px_rgba(0,0,0,0.12)]">
           <CustomTooltip label="Drag All Shields Anywhere">
             <div
               draggable
               onDragStart={handleStartSectionDrag}
               onDragEnd={handleClearDragState}
-              className="squircle-sm flex cursor-grab items-center gap-1 whitespace-nowrap px-2 py-1 text-xs font-semibold text-[#57534E] transition hover:bg-[#EFE8D5] active:cursor-grabbing"
+              className="squircle-sm flex cursor-grab items-center gap-1 whitespace-nowrap px-2 py-1 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] active:cursor-grabbing"
             >
-              <GripVertical className="h-3.5 w-3.5 text-[#D98A0F]" />
+              <GripVertical className="h-3.5 w-3.5 text-[#D97706]" />
               Drag All
             </div>
           </CustomTooltip>
 
-          <span className="mx-0.5 h-4 w-px bg-[#DFD6BF]" />
+          <span className="mx-0.5 h-4 w-px bg-[#E4E4E7]" />
 
           <CustomTooltip label="Align Left">
             <button
@@ -594,8 +594,8 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
               onClick={() => updateAttributes({ align: 'left' })}
               className={`squircle-sm p-1.5 transition ${
                 align === 'left'
-                  ? 'bg-[#D98A0F] text-white'
-                  : 'text-[#57534E] hover:bg-[#EFE8D5]'
+                  ? 'bg-[#18181B] text-white'
+                  : 'text-[#52525B] hover:bg-[#F4F4F5]'
               }`}
             >
               <AlignLeft className="h-3.5 w-3.5" />
@@ -608,8 +608,8 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
               onClick={() => updateAttributes({ align: 'center' })}
               className={`squircle-sm p-1.5 transition ${
                 align === 'center'
-                  ? 'bg-[#D98A0F] text-white'
-                  : 'text-[#57534E] hover:bg-[#EFE8D5]'
+                  ? 'bg-[#18181B] text-white'
+                  : 'text-[#52525B] hover:bg-[#F4F4F5]'
               }`}
             >
               <AlignCenter className="h-3.5 w-3.5" />
@@ -622,8 +622,8 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
               onClick={() => updateAttributes({ align: 'right' })}
               className={`squircle-sm p-1.5 transition ${
                 align === 'right'
-                  ? 'bg-[#D98A0F] text-white'
-                  : 'text-[#57534E] hover:bg-[#EFE8D5]'
+                  ? 'bg-[#18181B] text-white'
+                  : 'text-[#52525B] hover:bg-[#F4F4F5]'
               }`}
             >
               <AlignRight className="h-3.5 w-3.5" />
@@ -636,23 +636,23 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
               onClick={() => updateAttributes({ align: 'stack' })}
               className={`squircle-sm p-1.5 transition ${
                 align === 'stack'
-                  ? 'bg-[#D98A0F] text-white'
-                  : 'text-[#57534E] hover:bg-[#EFE8D5]'
+                  ? 'bg-[#18181B] text-white'
+                  : 'text-[#52525B] hover:bg-[#F4F4F5]'
               }`}
             >
               <List className="h-3.5 w-3.5" />
             </button>
           </CustomTooltip>
 
-          <span className="mx-1 h-4 w-px bg-[#DFD6BF]" />
+          <span className="mx-1 h-4 w-px bg-[#E4E4E7]" />
 
           <CustomTooltip label="Add Row Break Below">
             <button
               type="button"
               onClick={addBreak}
-              className="squircle-sm flex items-center gap-1 whitespace-nowrap px-2.5 py-1 text-xs font-semibold text-[#90620A] transition hover:bg-[#FEF3C7]"
+              className="squircle-sm flex items-center gap-1 whitespace-nowrap px-2.5 py-1 text-xs font-semibold text-[#B45309] transition hover:bg-[#FFFBEB]"
             >
-              <CornerDownLeft className="h-3.5 w-3.5 text-[#D98A0F]" />
+              <CornerDownLeft className="h-3.5 w-3.5 text-[#D97706]" />
               Row Break
             </button>
           </CustomTooltip>
@@ -669,10 +669,10 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
         }}
         className={`squircle relative space-y-2 py-2 pl-7 pr-2.5 transition ${
           selected || editingDraft
-            ? 'bg-[#FAF5E8] ring-1 ring-[#D98A0F]/45'
+            ? 'bg-[#FAFAFA] ring-1 ring-[#D97706]/45'
             : externalDragActive
-              ? 'bg-[#FCF9F0]/90 ring-1 ring-dashed ring-[#D98A0F]/50'
-              : 'hover:bg-[#FAF5E8]/70'
+              ? 'bg-[#FFFBEB]/60 ring-1 ring-dashed ring-[#D97706]/50'
+              : 'hover:bg-[#FAFAFA]'
         } ${draggedId === '__section__' ? 'opacity-45' : ''}`}
       >
         {/* Left-edge Grab Handle for dragging all shields in this section */}
@@ -681,7 +681,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
           onDragStart={handleStartSectionDrag}
           onDragEnd={handleClearDragState}
           title="Drag entire shield section anywhere in README"
-          className={`absolute left-1.5 top-1/2 flex h-7 w-4 -translate-y-1/2 cursor-grab items-center justify-center rounded-md text-[#A8A29E] transition hover:bg-[#EFE8D5] hover:text-[#90620A] active:cursor-grabbing ${
+          className={`absolute left-1.5 top-1/2 flex h-7 w-4 -translate-y-1/2 cursor-grab items-center justify-center rounded-md text-[#A1A1AA] transition hover:bg-[#F4F4F5] hover:text-[#18181B] active:cursor-grabbing ${
             selected || editingDraft
               ? 'opacity-100'
               : 'opacity-40 group-hover:opacity-100'
@@ -734,14 +734,14 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                     className="max-h-8 select-none"
                     draggable={false}
                   />
-                  <div className="hidden items-center gap-0.5 rounded-full border border-[#DFD6BF] bg-[#FCF9F0] px-1.5 py-0.5 shadow-xs group-hover/badge:flex">
+                  <div className="hidden items-center gap-0.5 rounded-full border border-[#E4E4E7] bg-white px-1.5 py-0.5 shadow-xs group-hover/badge:flex">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setEditingDraft({ ...item });
                       }}
-                      className="rounded-full p-0.5 text-[#B4690E] hover:bg-[#FEF3C7]"
+                      className="rounded-full p-0.5 text-[#D97706] hover:bg-[#FFFBEB]"
                     >
                       <Pencil className="h-3 w-3" />
                     </button>
@@ -752,7 +752,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                         moveShieldStep(flatIdx, -1);
                       }}
                       disabled={flatIdx === 0}
-                      className="rounded-full p-0.5 text-[#57534E] hover:bg-[#EFE8D5] disabled:opacity-30"
+                      className="rounded-full p-0.5 text-[#52525B] hover:bg-[#F4F4F5] disabled:opacity-30"
                     >
                       <ChevronLeft className="h-3 w-3" />
                     </button>
@@ -788,15 +788,15 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
               <div key={bucket.rowIndex}>
                 {bucket.breakItemId && (
                   <div className="my-1.5 flex items-center gap-2">
-                    <span className="h-px flex-1 border-t border-dashed border-[#D6CFC2]" />
+                    <span className="h-px flex-1 border-t border-dashed border-[#D4D4D8]" />
                     <button
                       type="button"
                       onClick={() => removeSingleShield(bucket.breakItemId!)}
-                      className="rounded-full bg-[#F3EDE0] px-2 py-0.5 text-[11px] font-semibold text-[#78716C] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                      className="rounded-full bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-medium text-[#71717A] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
                     >
                       row break ×
                     </button>
-                    <span className="h-px flex-1 border-t border-dashed border-[#D6CFC2]" />
+                    <span className="h-px flex-1 border-t border-dashed border-[#D4D4D8]" />
                   </div>
                 )}
 
@@ -813,9 +813,9 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                   }
                   className={`flex min-h-[44px] flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 transition ${justifyCls} ${
                     dropTargetRow === bucket.rowIndex
-                      ? 'bg-[#FEF3C7]/70 ring-1 ring-dashed ring-[#D98A0F]'
+                      ? 'bg-[#FFFBEB] ring-1 ring-dashed ring-[#D97706]'
                       : bucket.items.length === 0
-                        ? 'border border-dashed border-[#D6CFC2] bg-[#FCF9F0]/60'
+                        ? 'border border-dashed border-[#D4D4D8] bg-white/80'
                         : ''
                   }`}
                 >
@@ -861,7 +861,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                         />
 
                         {/* Hover Quick Controls: Edit / Back / Forward / Remove */}
-                        <div className="absolute -right-1.5 -top-3 hidden items-center gap-0.5 rounded-full border border-[#DFD6BF] bg-[#FCF9F0] px-1.5 py-0.5 shadow-sm group-hover/badge:flex">
+                        <div className="absolute -right-1.5 -top-3 hidden items-center gap-0.5 rounded-full border border-[#E4E4E7] bg-white px-1.5 py-0.5 shadow-sm group-hover/badge:flex">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -869,7 +869,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                               setEditingDraft({ ...item });
                             }}
                             title="Edit shield"
-                            className="rounded-full p-0.5 text-[#B4690E] hover:bg-[#FEF3C7]"
+                            className="rounded-full p-0.5 text-[#D97706] hover:bg-[#FFFBEB]"
                           >
                             <Pencil className="h-3 w-3" />
                           </button>
@@ -880,7 +880,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                               moveShieldStep(flatIndex, -1);
                             }}
                             disabled={flatIndex === 0}
-                            className="rounded-full p-0.5 text-[#57534E] hover:bg-[#EFE8D5] disabled:opacity-30"
+                            className="rounded-full p-0.5 text-[#52525B] hover:bg-[#F4F4F5] disabled:opacity-30"
                           >
                             <ChevronLeft className="h-3 w-3" />
                           </button>
@@ -891,7 +891,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                               moveShieldStep(flatIndex, 1);
                             }}
                             disabled={flatIndex === items.length - 1}
-                            className="rounded-full p-0.5 text-[#57534E] hover:bg-[#EFE8D5] disabled:opacity-30"
+                            className="rounded-full p-0.5 text-[#52525B] hover:bg-[#F4F4F5] disabled:opacity-30"
                           >
                             <ChevronRight className="h-3 w-3" />
                           </button>
@@ -926,11 +926,11 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                 onDrop={(e) => handleDropPlacement(e, { type: 'new-row' })}
                 className={`flex items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 py-1.5 text-xs font-semibold transition ${
                   dropNewRowActive
-                    ? 'border-[#D98A0F] bg-[#FEF3C7] text-[#90620A]'
-                    : 'border-[#D6CFC2] bg-[#FCF9F0]/70 text-[#78716C]'
+                    ? 'border-[#D97706] bg-[#FFFBEB] text-[#B45309]'
+                    : 'border-[#D4D4D8] bg-white text-[#71717A]'
                 }`}
               >
-                <Plus className="h-3.5 w-3.5 text-[#D98A0F]" />
+                <Plus className="h-3.5 w-3.5 text-[#D97706]" />
                 Drop shield here to place on a new line below
               </div>
             )}
@@ -944,11 +944,11 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
             onMouseDown={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
             onPaste={(e) => e.stopPropagation()}
-            className="squircle mt-3 space-y-3 border border-[#D98A0F]/45 bg-[#FCF9F0] p-4 shadow-sm"
+            className="squircle mt-3 space-y-3 border border-[#E4E4E7] bg-white p-4 shadow-md"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span className="text-sm font-bold text-[#90620A]">Edit Shield</span>
+                <span className="text-sm font-semibold text-[#18181B]">Edit Shield</span>
                 <img
                   src={buildShieldImageUrl(editingDraft)}
                   alt="Preview"
@@ -958,7 +958,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setEditingDraft(null)}
-                className="text-xs font-semibold text-[#78716C] hover:text-[#1C1917]"
+                className="text-xs font-medium text-[#71717A] hover:text-[#18181B]"
               >
                 Cancel
               </button>
@@ -1086,13 +1086,13 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setEditingDraft(null)}
-                className="squircle-sm border border-[#DDD4C0] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#57534E] hover:bg-[#F5EFE0]"
+                className="squircle-sm border border-[#E4E4E7] bg-white px-3.5 py-1.5 text-sm font-medium text-[#52525B] hover:bg-[#F4F4F5]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="squircle-sm border border-[#7A5006] border-b-[3px] bg-gradient-to-b from-[#F6A612] to-[#A86F0B] px-4 py-1.5 text-sm font-bold text-white"
+                className="squircle-sm bg-[#D97706] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#B45309]"
               >
                 Save Shield
               </button>
