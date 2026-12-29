@@ -12,6 +12,7 @@ import {
   AlignCenter,
   AlignLeft,
   Bold,
+  BookOpen,
   Check,
   Code,
   Code2,
@@ -24,8 +25,10 @@ import {
   FileText,
   FileUp,
   Film,
+  GitBranch,
   GitCommitHorizontal,
   Github,
+  Globe,
   Grid2x2,
   Heading1,
   Heading2,
@@ -35,6 +38,8 @@ import {
   Link as LinkIcon,
   List,
   ListOrdered,
+  ListTree,
+  Lock,
   Minus,
   Moon,
   PenLine,
@@ -109,7 +114,9 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   const [linkModalOpen, setLinkModalOpen] = useState(false);
   const [linkInputUrl, setLinkInputUrl] = useState('https://');
   const [templateMenuOpen, setTemplateMenuOpen] = useState(false);
+  const [outlineOpen, setOutlineOpen] = useState(false);
   const templateMenuRef = useRef<HTMLDivElement | null>(null);
+  const outlineMenuRef = useRef<HTMLDivElement | null>(null);
   const codeEditedRef = useRef(false);
   const gh = useGitHubRepoState();
   const lastRepoSyncKeyRef = useRef<string>('');
@@ -643,6 +650,45 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }, [markdownText]);
 
+  const headingsOutline = useMemo(() => {
+    const list: { level: number; text: string; pos: number }[] = [];
+    if (editor) {
+      editor.state.doc.descendants((node, pos) => {
+        if (node.type.name === 'heading') {
+          const text = node.textContent.trim();
+          if (text) {
+            list.push({
+              level: Number(node.attrs?.level || 1),
+              text,
+              pos,
+            });
+          }
+        }
+        return true;
+      });
+    }
+    return list;
+  }, [editor, markdownText]);
+
+  const jumpToHeading = (pos: number) => {
+    setOutlineOpen(false);
+    if (!editor) return;
+    if (viewMode !== 'write') {
+      handleSwitchMode('write');
+    }
+    requestAnimationFrame(() => {
+      try {
+        editor.chain().focus().setTextSelection(pos + 1).run();
+        const dom = editor.view.nodeDOM(pos);
+        if (dom instanceof HTMLElement) {
+          dom.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      } catch {
+        // ignore if position shifted
+      }
+    });
+  };
+
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (
@@ -650,6 +696,12 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
         !templateMenuRef.current.contains(e.target as Node)
       ) {
         setTemplateMenuOpen(false);
+      }
+      if (
+        outlineMenuRef.current &&
+        !outlineMenuRef.current.contains(e.target as Node)
+      ) {
+        setOutlineOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -825,6 +877,82 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           </div>
         </div>
       )}
+
+      {/* GitHub-Style README File Header Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAE2CE] bg-[#FAF6EA] px-4 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="squircle-sm inline-flex items-center gap-1.5 border border-[#DFD6BF] bg-[#FFFDFA] px-2.5 py-1 font-bold text-[#1C1917] shadow-2xs">
+            <BookOpen className="h-3.5 w-3.5 text-[#D98A0F]" />
+            <span className="font-code">{gh.repoReadme?.path || 'README.md'}</span>
+          </span>
+
+          {gh.selectedRepo ? (
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#57534E]">
+              {gh.selectedRepo.private ? (
+                <Lock className="h-3 w-3 text-[#D98A0F]" />
+              ) : (
+                <Globe className="h-3 w-3 text-[#65A30D]" />
+              )}
+              <span>{gh.selectedRepo.full_name}</span>
+              <span className="inline-flex items-center gap-0.5 rounded bg-[#EFE8D5] px-1.5 py-0.5 font-code text-[11px] text-[#78716C]">
+                <GitBranch className="h-3 w-3" />
+                {gh.selectedBranch}
+              </span>
+            </span>
+          ) : (
+            <span className="text-[#78716C]">
+              GitHub README Document Canvas
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div ref={outlineMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setOutlineOpen((o) => !o)}
+              className="squircle-sm inline-flex items-center gap-1.5 border border-[#DFD6BF] bg-white px-2.5 py-1 font-semibold text-[#57534E] transition hover:border-[#D98A0F] hover:text-[#1C1917]"
+            >
+              <ListTree className="h-3.5 w-3.5 text-[#B4690E]" />
+              Outline ({headingsOutline.length})
+            </button>
+
+            {outlineOpen && (
+              <div className="squircle absolute right-0 top-full z-40 mt-1.5 w-64 border border-[#DFD6BF] bg-[#FCF9F0] p-1.5 shadow-xl">
+                <div className="border-b border-[#EDE5D2] px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8C7A5B]">
+                  Table of Contents
+                </div>
+                {headingsOutline.length === 0 ? (
+                  <p className="px-2.5 py-3 text-xs text-[#78716C]">
+                    Add H1, H2, or H3 headings to populate your outline.
+                  </p>
+                ) : (
+                  <div className="mt-1 max-h-64 space-y-0.5 overflow-y-auto">
+                    {headingsOutline.map((h, i) => (
+                      <button
+                        key={`${h.pos}-${i}`}
+                        type="button"
+                        onClick={() => jumpToHeading(h.pos)}
+                        style={{ paddingLeft: `${10 + (h.level - 1) * 12}px` }}
+                        className="squircle-sm flex w-full items-center gap-1.5 py-1.5 pr-2 text-left text-xs text-[#292524] transition hover:bg-[#EFE8D5]"
+                      >
+                        <span className="font-code text-[10px] font-bold text-[#B4690E]">
+                          H{h.level}
+                        </span>
+                        <span className="truncate font-medium">{h.text}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <span className="hidden font-code text-[11px] text-[#8C7A5B] sm:inline">
+            {codeLineCount} lines · {wordCount} words
+          </span>
+        </div>
+      </div>
 
       {/* Formatting Strip in Write Mode */}
       {viewMode === 'write' && editor && (
@@ -1070,10 +1198,10 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
         </div>
       )}
 
-      {/* WRITE MODE */}
+      {/* WRITE MODE (GitHub README Paper Sheet) */}
       {viewMode === 'write' && (
         <div
-          className="flex-1 cursor-text px-8 py-7 sm:px-12 sm:py-9"
+          className="flex-1 cursor-text bg-[#F6F1E2]/45 px-4 py-6 sm:px-8 sm:py-8"
           onClick={(e) => {
             const target = e.target as HTMLElement | null;
             if (
@@ -1088,7 +1216,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             }
           }}
         >
-          <div className="mx-auto max-w-[920px]">
+          <div className="squircle mx-auto max-w-[920px] border border-[#E6DEC8] bg-[#FFFDFA] px-6 py-7 shadow-[0_2px_10px_rgba(28,25,23,0.04)] sm:px-10 sm:py-9">
             <EditorContent editor={editor} />
           </div>
         </div>
