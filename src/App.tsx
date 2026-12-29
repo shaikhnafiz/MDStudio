@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Editor } from '@tiptap/react';
 import { CheckCircle2, Star } from 'lucide-react';
+import websiteHeaderLogo from './assets/MDStudio-website-header-logo.svg';
 import { GitHubRepoConnectBar } from './components/GitHubRepoConnectBar';
 import { MarkTextReadmeEditor } from './components/MarkTextReadmeEditor';
 import { ShieldBuilderPanel } from './components/ShieldBuilderPanel';
@@ -141,14 +142,18 @@ export function App() {
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
       <header className="relative z-50 border-b border-[#E2E8F0] bg-white">
         <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-5 py-3 sm:px-7">
-          <div className="flex flex-wrap items-baseline gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <a
               href="/"
-              className="flex items-baseline gap-0.5 text-2xl font-extrabold tracking-tight text-[#0F172A] transition hover:opacity-85"
+              aria-label="MDStudio Home"
+              className="inline-flex items-center transition hover:opacity-90"
             >
-              <span className="text-[#059669]">MD</span>
-              <span>Studio</span>
-              <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[#65A30D]" />
+              <img
+                src={websiteHeaderLogo}
+                alt="MDStudio"
+                className="h-9 w-auto select-none sm:h-10"
+                draggable={false}
+              />
             </a>
             <span className="hidden text-xs font-semibold tracking-wide text-[#475569] sm:inline">
               github readme studio
