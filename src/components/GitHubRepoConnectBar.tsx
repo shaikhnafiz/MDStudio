@@ -90,7 +90,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowSetupInfo((v) => !v)}
-              className="squircle-sm inline-flex items-center gap-2 border border-[#CFE4D8] bg-white px-4 py-2 text-sm font-semibold text-[#0F1F18] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B] active:scale-[0.98]"
+              className="squircle-sm inline-flex items-center gap-2 border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46] active:scale-[0.98]"
             >
               <Github className="h-4 w-4 text-[#059669]" />
               Connect GitHub Repo
@@ -119,7 +119,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
                 setRepoDropdownOpen((v) => !v);
                 setBranchDropdownOpen(false);
               }}
-              className="squircle-sm inline-flex items-center gap-2 border border-[#CFE4D8] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F1F18] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+              className="squircle-sm inline-flex items-center gap-2 border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
             >
               {gh.selectedRepo ? (
                 gh.selectedRepo.private ? (
@@ -211,7 +211,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
                   setBranchDropdownOpen((v) => !v);
                   setRepoDropdownOpen(false);
                 }}
-                className="squircle-sm inline-flex items-center gap-1.5 border border-[#CFE4D8] bg-white px-3 py-2 text-sm font-medium text-[#0F1F18] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                className="squircle-sm inline-flex items-center gap-1.5 border border-[#CBD5E1] bg-white px-3 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
               >
                 <GitBranch className="h-4 w-4 text-[#059669]" />
                 <span>{gh.selectedBranch}</span>

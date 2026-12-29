@@ -51,6 +51,10 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
   const url = (node.attrs.url as string) || '';
   const coverUrl = (node.attrs.coverUrl as string) || '';
   const width = (node.attrs.width as string) || '100%';
+  const parsedWidth = Number.parseInt(width, 10);
+  const numericWidth = Number.isFinite(parsedWidth)
+    ? Math.max(1, Math.min(100, parsedWidth))
+    : 100;
   const align = (node.attrs.align as 'left' | 'center') || 'center';
   const caption = (node.attrs.caption as string) || '';
 
@@ -115,7 +119,7 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
   };
 
   const inputCls =
-    'squircle-sm h-11 w-full border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 text-[15px] text-[#0F1F18] placeholder:text-[#64748B] transition focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20';
+    'squircle-sm h-11 w-full border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 text-[15px] text-[#0F172A] placeholder:text-[#64748B] transition focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20';
 
   return (
     <NodeViewWrapper
@@ -123,20 +127,20 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
       onClick={(e: React.MouseEvent) => e.stopPropagation()}
       className={`squircle my-6 border p-5 transition ${
         selected
-          ? 'border-[#10B981] bg-white shadow-sm'
-          : 'border-[#D5E9DD] bg-[#F4FAF6]/80'
+          ? 'border-[#10B981] bg-white'
+          : 'border-[#CBD5E1] bg-[#F8FAFC]'
       }`}
     >
       {/* Mode & Alignment Toolbar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#DCEBE2] pb-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2E8F0] pb-3 pt-0.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => updateAttributes({ mode: 'youtube' })}
-            className={`squircle-sm flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition ${
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
               mode === 'youtube'
-                ? 'bg-[#064E3B] text-white'
-                : 'bg-white text-[#2E5240] ring-1 ring-[#CFE4D8] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                ? 'border-[#059669] bg-[#059669] text-white'
+                : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
             }`}
           >
             <Play className="h-4 w-4" />
@@ -146,10 +150,10 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
           <button
             type="button"
             onClick={() => updateAttributes({ mode: 'autoplay' })}
-            className={`squircle-sm flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition ${
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
               mode === 'autoplay'
-                ? 'bg-[#064E3B] text-white'
-                : 'bg-white text-[#2E5240] ring-1 ring-[#CFE4D8] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                ? 'border-[#059669] bg-[#059669] text-white'
+                : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
             }`}
           >
             <Repeat className="h-4 w-4" />
@@ -159,10 +163,10 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
           <button
             type="button"
             onClick={() => updateAttributes({ mode: 'github-mp4' })}
-            className={`squircle-sm flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition ${
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
               mode === 'github-mp4'
-                ? 'bg-[#064E3B] text-white'
-                : 'bg-white text-[#2E5240] ring-1 ring-[#CFE4D8] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                ? 'border-[#059669] bg-[#059669] text-white'
+                : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
             }`}
           >
             <Film className="h-4 w-4" />
@@ -170,30 +174,35 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {mode !== 'github-mp4' && (
             <>
-              <div className="squircle-sm flex items-center gap-0.5 bg-white p-1 ring-1 ring-[#CFE4D8]">
-                {(['100%', '85%', '70%'] as const).map((w) => (
-                  <button
-                    key={w}
-                    type="button"
-                    onClick={() => updateAttributes({ width: w })}
-                    className={`squircle-sm px-2.5 py-1 text-xs font-semibold transition ${
-                      width === w ? 'bg-[#DCFCE7] text-[#065F46]' : 'text-[#3F5B4D] hover:bg-[#ECFDF5]'
-                    }`}
-                  >
-                    {w}
-                  </button>
-                ))}
+              <div className="flex items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5">
+                <span className="text-xs font-semibold text-[#334155]">Width</span>
+                <input
+                  type="range"
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={numericWidth}
+                  aria-label="Video width percentage"
+                  onChange={(e) => updateAttributes({ width: `${e.target.value}%` })}
+                  style={{
+                    background: `linear-gradient(to right, #059669 0%, #65A30D ${numericWidth}%, #E2E8F0 ${numericWidth}%, #E2E8F0 100%)`,
+                  }}
+                  className="md-slider w-24 sm:w-28"
+                />
+                <span className="font-code w-10 text-right text-xs font-bold tabular-nums text-[#0F172A]">
+                  {numericWidth}%
+                </span>
               </div>
 
-              <div className="squircle-sm flex items-center gap-0.5 bg-white p-1 ring-1 ring-[#CFE4D8]">
+              <div className="flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white p-1">
                 <button
                   type="button"
                   onClick={() => updateAttributes({ align: 'left' })}
-                  className={`squircle-sm p-1.5 transition ${
-                    align === 'left' ? 'bg-[#064E3B] text-white' : 'text-[#3F5B4D] hover:bg-[#ECFDF5]'
+                  className={`rounded-md p-1.5 transition ${
+                    align === 'left' ? 'bg-[#059669] text-white' : 'text-[#0F172A] hover:bg-[#ECFDF5]'
                   }`}
                 >
                   <AlignLeft className="h-4 w-4" />
@@ -201,8 +210,8 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => updateAttributes({ align: 'center' })}
-                  className={`squircle-sm p-1.5 transition ${
-                    align === 'center' ? 'bg-[#064E3B] text-white' : 'text-[#3F5B4D] hover:bg-[#ECFDF5]'
+                  className={`rounded-md p-1.5 transition ${
+                    align === 'center' ? 'bg-[#059669] text-white' : 'text-[#0F172A] hover:bg-[#ECFDF5]'
                   }`}
                 >
                   <AlignCenter className="h-4 w-4" />
@@ -215,7 +224,7 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
             <button
               type="button"
               onClick={deleteNode}
-              className="squircle-sm p-1.5 text-[#DC2626] hover:bg-[#FEF2F2]"
+              className="rounded-lg p-1.5 text-[#DC2626] hover:bg-[#FEF2F2]"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -337,7 +346,7 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setPickerOpen(true)}
-                  className="squircle-sm inline-flex h-11 shrink-0 items-center gap-1.5 border border-[#CBD5E1] bg-white px-3.5 text-sm font-semibold text-[#065F46] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
+                  className="squircle-sm inline-flex h-11 shrink-0 items-center gap-1.5 border border-[#CBD5E1] bg-white px-3.5 text-sm font-semibold text-[#065F46] transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
                 >
                   <Images className="h-4 w-4 text-[#059669]" />
                   Repo

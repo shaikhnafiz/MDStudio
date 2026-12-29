@@ -592,10 +592,10 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
             <button
               type="button"
               onClick={() => updateAttributes({ align: 'left' })}
-              className={`squircle-sm p-1.5 transition ${
+              className={`rounded-lg p-1.5 transition ${
                 align === 'left'
-                  ? 'bg-[#064E3B] text-white'
-                  : 'text-[#3F5B4D] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                  ? 'bg-[#059669] text-white'
+                  : 'text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#065F46]'
               }`}
             >
               <AlignLeft className="h-4 w-4" />
@@ -606,10 +606,10 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
             <button
               type="button"
               onClick={() => updateAttributes({ align: 'center' })}
-              className={`squircle-sm p-1.5 transition ${
+              className={`rounded-lg p-1.5 transition ${
                 align === 'center'
-                  ? 'bg-[#064E3B] text-white'
-                  : 'text-[#3F5B4D] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                  ? 'bg-[#059669] text-white'
+                  : 'text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#065F46]'
               }`}
             >
               <AlignCenter className="h-4 w-4" />
@@ -620,10 +620,10 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
             <button
               type="button"
               onClick={() => updateAttributes({ align: 'right' })}
-              className={`squircle-sm p-1.5 transition ${
+              className={`rounded-lg p-1.5 transition ${
                 align === 'right'
-                  ? 'bg-[#064E3B] text-white'
-                  : 'text-[#3F5B4D] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                  ? 'bg-[#059669] text-white'
+                  : 'text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#065F46]'
               }`}
             >
               <AlignRight className="h-4 w-4" />
@@ -634,10 +634,10 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
             <button
               type="button"
               onClick={() => updateAttributes({ align: 'stack' })}
-              className={`squircle-sm p-1.5 transition ${
+              className={`rounded-lg p-1.5 transition ${
                 align === 'stack'
-                  ? 'bg-[#064E3B] text-white'
-                  : 'text-[#3F5B4D] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                  ? 'bg-[#059669] text-white'
+                  : 'text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#065F46]'
               }`}
             >
               <List className="h-4 w-4" />

@@ -769,8 +769,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   return (
     <div
       ref={editorContainerRef}
-      className={`relative flex min-h-[760px] flex-col rounded-2xl border bg-white shadow-[0_1px_3px_rgba(6,78,59,0.05),0_10px_28px_-6px_rgba(6,78,59,0.05)] transition ${
-        isDraggingFile ? 'border-[#10B981] ring-2 ring-[#10B981]/25' : 'border-[#D5E9DD]'
+      className={`relative flex min-h-[760px] flex-col rounded-2xl border bg-white transition ${
+        isDraggingFile ? 'border-[#10B981] ring-2 ring-[#10B981]/25' : 'border-[#CBD5E1]'
       }`}
       onDragOver={(e) => {
         e.preventDefault();
@@ -790,14 +790,14 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
     >
       {/* Top Studio Bar (Fixed-position, substantial, non-jumping actions) */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
-        <div className="squircle-sm inline-flex shrink-0 items-center gap-1 bg-[#E2E8F0]/70 p-1">
+        <div className="squircle-sm inline-flex shrink-0 items-center gap-1 bg-[#E2E8F0]/80 p-1">
           <button
             type="button"
             onClick={() => handleSwitchMode('write')}
             className={`squircle-sm flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-colors ${
               viewMode === 'write'
-                ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
-                : 'text-[#475569] hover:bg-white/60 hover:text-[#064E3B]'
+                ? 'border border-[#10B981]/40 bg-white text-[#065F46]'
+                : 'text-[#334155] hover:bg-white/70 hover:text-[#065F46]'
             }`}
           >
             <PenLine className="h-4 w-4 text-[#059669]" />
@@ -808,8 +808,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             onClick={() => handleSwitchMode('code')}
             className={`squircle-sm flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-colors ${
               viewMode === 'code'
-                ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
-                : 'text-[#475569] hover:bg-white/60 hover:text-[#064E3B]'
+                ? 'border border-[#10B981]/40 bg-white text-[#065F46]'
+                : 'text-[#334155] hover:bg-white/70 hover:text-[#065F46]'
             }`}
           >
             <Code2 className="h-4 w-4 text-[#059669]" />
@@ -820,8 +820,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             onClick={() => handleSwitchMode('preview')}
             className={`squircle-sm flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-colors ${
               viewMode === 'preview'
-                ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
-                : 'text-[#475569] hover:bg-white/60 hover:text-[#064E3B]'
+                ? 'border border-[#10B981]/40 bg-white text-[#065F46]'
+                : 'text-[#334155] hover:bg-white/70 hover:text-[#065F46]'
             }`}
           >
             <Eye className="h-4 w-4 text-[#059669]" />
@@ -844,7 +844,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-2xs transition-colors hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+            className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
           >
             <FileUp className="h-4 w-4 text-[#059669]" />
             Upload .md
@@ -853,12 +853,12 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           <button
             type="button"
             onClick={handleCopy}
-            className="squircle-sm inline-flex min-h-[42px] min-w-[96px] shrink-0 items-center justify-center gap-2 border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-2xs transition-colors hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+            className="squircle-sm inline-flex min-h-[42px] min-w-[96px] shrink-0 items-center justify-center gap-2 border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
           >
             {copied ? (
               <Check className="h-4 w-4 text-[#65A30D]" />
             ) : (
-              <Copy className="h-4 w-4 text-[#475569]" />
+              <Copy className="h-4 w-4 text-[#334155]" />
             )}
             {copied ? 'Copied' : 'Copy'}
           </button>
@@ -866,7 +866,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           <button
             type="button"
             onClick={handleDownload}
-            className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 bg-[#65A30D] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#4D7C0F]"
+            className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 bg-[#65A30D] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#4D7C0F]"
           >
             <Download className="h-4 w-4" />
             Download README.md
@@ -876,7 +876,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={handleOpenPushModal}
-              className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#047857]"
+              className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#047857]"
             >
               <Github className="h-4 w-4 text-[#A3E635]" />
               Push to GitHub
@@ -958,7 +958,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={() => setOutlineOpen((o) => !o)}
-              className="squircle-sm inline-flex items-center gap-1.5 border border-[#CFE4D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#2E5240] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+              className="squircle-sm inline-flex items-center gap-1.5 border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
             >
               <ListTree className="h-3.5 w-3.5 text-[#059669]" />
               Outline ({headingsOutline.length})
@@ -994,16 +994,12 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
               </div>
             )}
           </div>
-
-          <span className="hidden font-code text-xs text-[#527362] sm:inline">
-            {codeLineCount} lines · {wordCount} words
-          </span>
         </div>
       </div>
 
       {/* Formatting Strip in Write Mode */}
       {viewMode === 'write' && editor && (
-        <div className="relative flex flex-wrap items-center gap-1 border-b border-[#DCEBE2] bg-[#F8FCFA] px-4 py-2 text-sm text-[#2E5240]">
+        <div className="relative flex flex-wrap items-center gap-1 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-sm text-[#0F172A]">
           <CustomTooltip label="Bold" position="bottom">
             <button
               type="button"
@@ -1567,7 +1563,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       )}
 
       {/* Subtle Document Footer Stats */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-[#DCEBE2] bg-[#F4FAF6] px-5 py-2.5 text-xs font-medium text-[#527362]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-2.5 text-xs font-semibold text-[#334155]">
         <div className="flex items-center gap-3">
           <span>{wordCount} words</span>
           <span>·</span>

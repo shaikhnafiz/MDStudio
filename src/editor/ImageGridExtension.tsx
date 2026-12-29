@@ -41,6 +41,10 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
 }) => {
   const layout = (node.attrs.layout as ImageGridLayout) || '2-col';
   const width = (node.attrs.width as string) || '100%';
+  const parsedWidth = Number.parseInt(width, 10);
+  const numericWidth = Number.isFinite(parsedWidth)
+    ? Math.max(1, Math.min(100, parsedWidth))
+    : 100;
   const showCaptions = node.attrs.showCaptions !== false;
   const slots = (node.attrs.slots as ImageSlot[]) || [
     createEmptyImageSlot(0),
@@ -94,7 +98,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
   };
 
   const slotInputCls =
-    'squircle-sm h-11 w-full border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 text-[15px] text-[#0F1F18] placeholder:text-[#64748B] transition focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20';
+    'squircle-sm h-11 w-full border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 text-[15px] text-[#0F172A] placeholder:text-[#64748B] transition focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20';
 
   return (
     <NodeViewWrapper
@@ -102,13 +106,13 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
       onClick={(e: React.MouseEvent) => e.stopPropagation()}
       className={`squircle my-6 border p-5 transition ${
         selected
-          ? 'border-[#10B981] bg-white shadow-sm'
-          : 'border-[#E2E8F0] bg-[#F8FAFC]/80'
+          ? 'border-[#10B981] bg-white'
+          : 'border-[#CBD5E1] bg-[#F8FAFC]'
       }`}
     >
-      {/* Single-Line Spacious Grid Toolbar */}
-      <div className="mb-4 flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto border-b border-[#E2E8F0] pb-3">
-        <div className="flex shrink-0 items-center gap-1">
+      {/* Clean Single-Line Grid Toolbar (Full Crisp Borders, Unclipped) */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3 pt-0.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           {(
             [
               { id: '1-col', label: '1 Image', tip: '1 Full Image', icon: Square },
@@ -123,10 +127,10 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleLayoutChange(opt.id)}
-                  className={`squircle-sm flex shrink-0 items-center gap-1 whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold transition ${
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
                     layout === opt.id
-                      ? 'bg-[#064E3B] text-white'
-                      : 'bg-white text-[#334155] ring-1 ring-[#E2E8F0] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                      ? 'border-[#059669] bg-[#059669] text-white'
+                      : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -137,22 +141,25 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
           })}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          <div className="squircle-sm flex shrink-0 items-center gap-0.5 bg-white p-0.5 ring-1 ring-[#E2E8F0]">
-            {(['100%', '85%', '70%', '50%'] as const).map((w) => (
-              <button
-                key={w}
-                type="button"
-                onClick={() => updateAttributes({ width: w })}
-                className={`squircle-sm px-1.5 py-1 text-xs font-semibold transition ${
-                  width === w
-                    ? 'bg-[#DCFCE7] text-[#065F46]'
-                    : 'text-[#475569] hover:bg-[#ECFDF5]'
-                }`}
-              >
-                {w}
-              </button>
-            ))}
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5">
+            <span className="text-xs font-semibold text-[#334155]">Width</span>
+            <input
+              type="range"
+              min={1}
+              max={100}
+              step={1}
+              value={numericWidth}
+              aria-label="Image width percentage"
+              onChange={(e) => updateAttributes({ width: `${e.target.value}%` })}
+              style={{
+                background: `linear-gradient(to right, #059669 0%, #65A30D ${numericWidth}%, #E2E8F0 ${numericWidth}%, #E2E8F0 100%)`,
+              }}
+              className="md-slider w-24 sm:w-28"
+            />
+            <span className="font-code w-10 text-right text-xs font-bold tabular-nums text-[#0F172A]">
+              {numericWidth}%
+            </span>
           </div>
 
           <button
@@ -160,7 +167,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
             role="switch"
             aria-checked={showCaptions}
             onClick={() => updateAttributes({ showCaptions: !showCaptions })}
-            className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-1 text-xs font-semibold text-[#334155] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+            className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-1 text-xs font-semibold text-[#0F172A] transition hover:bg-[#ECFDF5] hover:text-[#065F46]"
           >
             <span
               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
@@ -168,7 +175,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
               }`}
             >
               <span
-                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
                   showCaptions ? 'translate-x-4.5' : 'translate-x-1'
                 }`}
               />
@@ -180,7 +187,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
             <button
               type="button"
               onClick={deleteNode}
-              className="squircle-sm shrink-0 p-1.5 text-[#DC2626] hover:bg-[#FEF2F2]"
+              className="shrink-0 rounded-lg p-1.5 text-[#DC2626] hover:bg-[#FEF2F2]"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -212,7 +219,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
           return (
             <div
               key={slot.id}
-              className="squircle flex flex-col gap-3 border border-[#D5E9DD] bg-white p-3.5"
+              className="squircle flex flex-col gap-3 border border-[#CBD5E1] bg-white p-3.5"
             >
               <input
                 ref={(el) => {
@@ -272,7 +279,8 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                         onError={() =>
                           setFailedUrls((prev) => ({ ...prev, [slot.id]: displaySrc }))
                         }
-                        className="max-h-full max-w-full object-contain"
+                        style={{ width: `${numericWidth}%` }}
+                        className="mx-auto max-h-full max-w-full object-contain"
                       />
                       <div className="absolute inset-0 hidden items-center justify-center bg-black/45 text-xs font-semibold text-white group-hover/img:flex">
                         <Upload className="mr-1.5 h-4 w-4" />
@@ -283,10 +291,10 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                 ) : (
                   <div className="px-4 text-center">
                     <ImageIcon className="mx-auto mb-2 h-8 w-8 text-[#059669]" />
-                    <p className="text-base font-semibold text-[#0F1F18]">
+                    <p className="text-base font-semibold text-[#0F172A]">
                       {isRelativePath ? trimmedSrc : IMAGE_PLACEHOLDER_TEXT}
                     </p>
-                    <p className="mt-1 text-xs text-[#527362]">
+                    <p className="mt-1 text-xs text-[#475569]">
                       {isRelativePath
                         ? gh.selectedRepo
                           ? 'Syncing image from connected repo or drop local file'
@@ -341,7 +349,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setPickerSlotId(slot.id)}
-                      className="squircle-sm inline-flex h-11 shrink-0 items-center gap-1.5 border border-[#CBD5E1] bg-white px-3.5 text-sm font-semibold text-[#065F46] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
+                      className="squircle-sm inline-flex h-11 shrink-0 items-center gap-1.5 border border-[#CBD5E1] bg-white px-3.5 text-sm font-semibold text-[#065F46] transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
                     >
                       <Images className="h-4 w-4 text-[#059669]" />
                       Repo
@@ -364,10 +372,10 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
       </div>
 
       {/* Note Box */}
-      <div className="squircle-sm mt-4 flex items-start gap-2.5 border border-[#E2E8F0] bg-white px-4 py-3 text-sm leading-relaxed text-[#475569]">
+      <div className="squircle-sm mt-4 flex items-start gap-2.5 border border-[#E2E8F0] bg-white px-4 py-3 text-sm leading-relaxed text-[#334155]">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
         <span>
-          <strong>Note:</strong> Local dropped files are for <strong>initial preview only</strong>. Connect your GitHub repo above and use <strong>Repo</strong> to upload directly into any folder, or paste an image URL / relative path like <code className="rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[#047857]">./assets/image.png</code>.
+          <strong>Note:</strong> Local dropped files are for <strong>initial preview only</strong>. Connect your GitHub repo above and use <strong>Repo</strong> to upload directly into any folder, or paste an image URL / relative path like <code className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-semibold text-[#047857]">./assets/image.png</code>.
         </span>
       </div>
 
