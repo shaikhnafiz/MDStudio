@@ -69,7 +69,9 @@ import {
   markdownToTiptapHtml,
   serializeTiptapToMarkdown,
 } from '../utils/tiptapMarkdown';
+import { BlockHandleOverlay } from './BlockHandleOverlay';
 import { MarkdownPreview } from './MarkdownPreview';
+import { TableFloatingControls } from './TableFloatingControls';
 import { CustomTooltip } from './ui/CustomTooltip';
 
 interface MarkTextReadmeEditorProps {
@@ -161,6 +163,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   const [slashRange, setSlashRange] = useState<{ from: number; to: number } | null>(null);
 
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
+  const writeCanvasRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const slashCommands: SlashCommandItem[] = useMemo(
@@ -184,9 +187,15 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       {
         id: 'table',
         group: 'BASIC BLOCKS',
-        label: 'Table (Custom Size)',
+        label: 'Table',
+        shortcut: '3×3',
         icon: TableIcon,
-        action: () => setTablePickerOpen(true),
+        action: (ed) =>
+          ed
+            .chain()
+            .focus()
+            .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+            .run(),
       },
       {
         id: 'code-block',
@@ -997,9 +1006,9 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
         </div>
       </div>
 
-      {/* Formatting Strip in Write Mode */}
+      {/* Sticky Formatting Strip in Write Mode */}
       {viewMode === 'write' && editor && (
-        <div className="relative flex flex-wrap items-center gap-1 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-sm text-[#0F172A]">
+        <div className="sticky top-0 z-30 flex flex-wrap items-center gap-1 border-b border-[#E2E8F0] bg-[#F8FAFC]/95 px-4 py-2 text-sm text-[#0F172A] shadow-xs backdrop-blur-sm">
           <CustomTooltip label="Bold" position="bottom">
             <button
               type="button"
@@ -1328,50 +1337,6 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             )}
           </div>
 
-          {editor.isActive('table') && (
-            <div className="ml-1 flex flex-wrap items-center gap-1.5 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1 text-xs text-[#064E3B]">
-              <button
-                type="button"
-                onClick={() => editor.chain().focus().addRowAfter().run()}
-                className="font-semibold hover:text-[#047857]"
-              >
-                +Row
-              </button>
-              <span>·</span>
-              <button
-                type="button"
-                onClick={() => editor.chain().focus().deleteRow().run()}
-                className="font-semibold hover:text-[#DC2626]"
-              >
-                -Row
-              </button>
-              <span>·</span>
-              <button
-                type="button"
-                onClick={() => editor.chain().focus().addColumnAfter().run()}
-                className="font-semibold hover:text-[#047857]"
-              >
-                +Col
-              </button>
-              <span>·</span>
-              <button
-                type="button"
-                onClick={() => editor.chain().focus().deleteColumn().run()}
-                className="font-semibold hover:text-[#DC2626]"
-              >
-                -Col
-              </button>
-              <span>·</span>
-              <button
-                type="button"
-                onClick={() => editor.chain().focus().deleteTable().run()}
-                className="font-semibold text-[#DC2626]"
-              >
-                Del Table
-              </button>
-            </div>
-          )}
-
           <span className="ml-auto hidden text-xs text-[#648071] sm:inline">
             Type <kbd className="rounded bg-[#E6F4EC] px-1.5 py-0.5 font-semibold text-[#064E3B]">/</kbd> for commands
           </span>
@@ -1381,12 +1346,13 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       {/* WRITE MODE (Clean Uninterrupted GitHub-Width Document Canvas) */}
       {viewMode === 'write' && (
         <div
-          className="flex-1 cursor-text bg-white px-5 py-7 sm:px-10 sm:py-9"
+          ref={writeCanvasRef}
+          className="relative flex-1 cursor-text bg-white pl-11 pr-14 py-8 sm:pl-14 sm:pr-20 sm:py-10"
           onClick={(e) => {
             const target = e.target as HTMLElement | null;
             if (
               target?.closest(
-                'input, textarea, select, button, label, [data-node-view-wrapper]'
+                'input, textarea, select, button, label, [data-node-view-wrapper], [data-table-controls="true"]'
               )
             ) {
               return;
@@ -1396,6 +1362,12 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             }
           }}
         >
+          {editor && (
+            <>
+              <BlockHandleOverlay editor={editor} containerRef={writeCanvasRef} />
+              <TableFloatingControls editor={editor} containerRef={writeCanvasRef} />
+            </>
+          )}
           <div className="mx-auto max-w-[880px]">
             <EditorContent editor={editor} />
           </div>
