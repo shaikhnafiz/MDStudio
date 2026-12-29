@@ -1,9 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { mergeAttributes, Node } from '@tiptap/core';
 import { NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import {
   Columns2,
   Columns3,
+  FolderGit2,
   Grid2x2,
   Image as ImageIcon,
   Info,
@@ -12,6 +13,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { RepoImagePickerModal } from '../components/RepoImagePickerModal';
 import { CustomTooltip } from '../components/ui/CustomTooltip';
 import { ImageGridLayout, ImageGridMode, ImageSlot } from '../types/studio';
 import {
@@ -19,7 +21,15 @@ import {
   IMAGE_PLACEHOLDER_TEXT,
   syncImageGridSlots,
 } from '../utils/readmeBlocks';
-import { getLocalPreview, registerLocalPreview } from '../utils/localPreviewStore';
+import {
+  resolveRepoImagePreview,
+  useGitHubRepoState,
+} from '../utils/githubRepoStore';
+import {
+  getLocalPreview,
+  registerLocalPreview,
+  subscribeLocalPreviews,
+} from '../utils/localPreviewStore';
 import { extractCleanMediaUrl } from '../utils/tiptapMarkdown';
 
 const ImageGridNodeView: React.FC<NodeViewProps> = ({
@@ -40,7 +50,24 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
   const [localPreviews, setLocalPreviews] = useState<Record<string, string>>({});
   const [failedUrls, setFailedUrls] = useState<Record<string, string>>({});
   const [draggingSlotId, setDraggingSlotId] = useState<string | null>(null);
+  const [pickerSlotId, setPickerSlotId] = useState<string | null>(null);
+  const [, setPreviewTick] = useState(0);
   const fileInputsRef = useRef<Record<string, HTMLInputElement | null>>({});
+  const gh = useGitHubRepoState();
+
+  useEffect(() => {
+    return subscribeLocalPreviews(() => setPreviewTick((t) => t + 1));
+  }, []);
+
+  // Auto-resolve relative paths & private repo raw URLs when connected repo or slot URLs change
+  useEffect(() => {
+    if (!gh.selectedRepo) return;
+    slots.forEach((slot) => {
+      if (slot.src.trim()) {
+        void resolveRepoImagePreview(slot.src);
+      }
+    });
+  }, [slots, gh.selectedRepo, gh.selectedBranch, gh.repoImages]);
 
   const handleLayoutChange = (nextLayout: ImageGridLayout) => {
     updateAttributes({
@@ -191,11 +218,13 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
       >
         {slots.map((slot, idx) => {
           const trimmedSrc = slot.src.trim();
+          const cachedRepoPreview = trimmedSrc ? getLocalPreview(trimmedSrc) : undefined;
           const isExternalUrl = /^https?:\/\//i.test(trimmedSrc);
           const isRelativePath = !isExternalUrl && trimmedSrc.length > 0;
-          const displaySrc = isExternalUrl
-            ? trimmedSrc
-            : localPreviews[slot.id] || getLocalPreview(trimmedSrc) || '';
+          const displaySrc =
+            localPreviews[slot.id] ||
+            cachedRepoPreview ||
+            (isExternalUrl ? trimmedSrc : '');
           const isDraggingHere = draggingSlotId === slot.id;
 
           return (
@@ -277,56 +306,73 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                     </p>
                     <p className="mt-1 text-xs text-[#78716C]">
                       {isRelativePath
-                        ? 'Relative repo path set (drop local file to preview)'
-                        : 'Drop image to preview, or paste URL below'}
+                        ? gh.selectedRepo
+                          ? 'Syncing image from connected repo or drop local file'
+                          : 'Relative repo path set (connect GitHub repo above or drop file)'
+                        : 'Drop image to preview, or pick from connected repo below'}
                     </p>
                   </div>
                 )}
               </div>
 
-              {/* Clean Inputs */}
-              <div className="relative">
-                <input
-                  type="text"
-                  value={slot.src}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => e.stopPropagation()}
-                  onPaste={(e) => e.stopPropagation()}
-                  onChange={(e) => {
-                    const cleaned = extractCleanMediaUrl(e.target.value);
-                    setFailedUrls((prev) => {
-                      const next = { ...prev };
-                      delete next[slot.id];
-                      return next;
-                    });
-                    updateSlot(slot.id, { src: cleaned });
-                  }}
-                  placeholder={
-                    mode === 'markdown-table'
-                      ? `Leave empty for DROP_IMAGE_${idx + 1}, or paste URL`
-                      : 'Image URL, ![alt](url), or ./assets/screen.png'
-                  }
-                  className={`${slotInputCls} ${slot.src ? 'pr-8' : ''}`}
-                />
-                {slot.src && (
-                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
-                    <CustomTooltip label="Clear to placeholder">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLocalPreviews((prev) => {
-                            const next = { ...prev };
-                            delete next[slot.id];
-                            return next;
-                          });
-                          updateSlot(slot.id, { src: '' });
-                        }}
-                        className="rounded p-0.5 text-[#78716C] hover:text-[#DC2626]"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </CustomTooltip>
-                  </div>
+              {/* Clean Inputs + Repo Image Picker */}
+              <div className="flex items-center gap-1.5">
+                <div className="relative flex-1">
+                  <input
+                    type="text"
+                    value={slot.src}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onPaste={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const cleaned = extractCleanMediaUrl(e.target.value);
+                      setFailedUrls((prev) => {
+                        const next = { ...prev };
+                        delete next[slot.id];
+                        return next;
+                      });
+                      updateSlot(slot.id, { src: cleaned });
+                    }}
+                    placeholder={
+                      mode === 'markdown-table'
+                        ? `Leave empty for DROP_IMAGE_${idx + 1}, or paste URL`
+                        : 'Image URL, ![alt](url), or ./assets/screen.png'
+                    }
+                    className={`${slotInputCls} ${slot.src ? 'pr-8' : ''}`}
+                  />
+                  {slot.src && (
+                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
+                      <CustomTooltip label="Clear to placeholder">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLocalPreviews((prev) => {
+                              const next = { ...prev };
+                              delete next[slot.id];
+                              return next;
+                            });
+                            updateSlot(slot.id, { src: '' });
+                          }}
+                          className="rounded p-0.5 text-[#78716C] hover:text-[#DC2626]"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </CustomTooltip>
+                    </div>
+                  )}
+                </div>
+
+                {gh.selectedRepo && (
+                  <CustomTooltip label={`Pick image from ${gh.selectedRepo.full_name}`}>
+                    <button
+                      type="button"
+                      onClick={() => setPickerSlotId(slot.id)}
+                      className="squircle-sm inline-flex shrink-0 items-center gap-1.5 border border-[#DDD4C0] border-b-[3px] bg-white px-2.5 py-2 text-xs font-bold text-[#90620A] transition hover:border-[#D98A0F] hover:bg-[#FEF3C7]/60"
+                    >
+                      <FolderGit2 className="h-4 w-4 text-[#D98A0F]" />
+                      Repo
+                    </button>
+                  </CustomTooltip>
                 )}
               </div>
 
@@ -362,6 +408,21 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
           )}
         </span>
       </div>
+
+      <RepoImagePickerModal
+        open={pickerSlotId !== null}
+        onClose={() => setPickerSlotId(null)}
+        onSelect={(relPath) => {
+          if (pickerSlotId) {
+            setFailedUrls((prev) => {
+              const next = { ...prev };
+              delete next[pickerSlotId];
+              return next;
+            });
+            updateSlot(pickerSlotId, { src: relPath });
+          }
+        }}
+      />
     </NodeViewWrapper>
   );
 };

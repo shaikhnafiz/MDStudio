@@ -1,10 +1,11 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { mergeAttributes, Node } from '@tiptap/core';
 import { NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import {
   AlignCenter,
   AlignLeft,
   Film,
+  FolderGit2,
   Info,
   Play,
   Repeat,
@@ -12,11 +13,20 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { RepoImagePickerModal } from '../components/RepoImagePickerModal';
 import { CustomColorPicker } from '../components/ui/CustomColorPicker';
 import { CustomSelect, SelectOption } from '../components/ui/CustomSelect';
 import { CustomTooltip } from '../components/ui/CustomTooltip';
 import { SimpleIconPicker } from '../components/ui/SimpleIconPicker';
-import { getLocalPreview, registerLocalPreview } from '../utils/localPreviewStore';
+import {
+  resolveRepoImagePreview,
+  useGitHubRepoState,
+} from '../utils/githubRepoStore';
+import {
+  getLocalPreview,
+  registerLocalPreview,
+  subscribeLocalPreviews,
+} from '../utils/localPreviewStore';
 import { buildShieldImageUrl } from '../utils/shieldUrl';
 import { extractCleanMediaUrl, extractYouTubeId } from '../utils/tiptapMarkdown';
 import { ShieldStyle } from '../types/studio';
@@ -52,17 +62,30 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
 
   const [localPreview, setLocalPreview] = useState<string>('');
   const [lucideTick, setLucideTick] = useState(0);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [, setPreviewTick] = useState(0);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const gh = useGitHubRepoState();
+
+  useEffect(() => {
+    return subscribeLocalPreviews(() => setPreviewTick((t) => t + 1));
+  }, []);
+
+  useEffect(() => {
+    if (!gh.selectedRepo || mode !== 'autoplay' || !url.trim()) return;
+    void resolveRepoImagePreview(url);
+  }, [url, mode, gh.selectedRepo, gh.selectedBranch, gh.repoImages]);
 
   const ytId = mode === 'youtube' ? extractYouTubeId(url) : null;
+  const cachedRepoImg = url.trim() ? getLocalPreview(url.trim()) : undefined;
   const resolvedPreviewImg =
     mode === 'youtube'
       ? coverUrl.trim() ||
         (ytId ? `https://img.youtube.com/vi/${ytId}/maxresdefault.jpg` : '')
       : mode === 'autoplay'
-        ? /^https?:\/\//i.test(url.trim())
-          ? url.trim()
-          : localPreview || getLocalPreview(url.trim()) || ''
+        ? localPreview ||
+          cachedRepoImg ||
+          (/^https?:\/\//i.test(url.trim()) ? url.trim() : '')
         : '';
 
   const shieldPreviewUrl = useMemo(
@@ -293,21 +316,42 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
 
         {/* Primary URL Inputs */}
         <div className="space-y-2.5">
-          <input
-            type="text"
-            value={url}
-            onMouseDown={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
-            onPaste={(e) => e.stopPropagation()}
-            onChange={(e) => updateAttributes({ url: extractCleanMediaUrl(e.target.value) })}
-            placeholder={
-              mode === 'youtube'
-                ? 'https://www.youtube.com/watch?v=... or https://youtu.be/...'
-                : mode === 'github-mp4'
-                  ? 'https://github.com/user-attachments/assets/...'
-                  : 'Paste GIF/WebP URL or ./assets/demo.gif'
-            }
-            className={inputCls}
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={url}
+              onMouseDown={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+              onPaste={(e) => e.stopPropagation()}
+              onChange={(e) => updateAttributes({ url: extractCleanMediaUrl(e.target.value) })}
+              placeholder={
+                mode === 'youtube'
+                  ? 'https://www.youtube.com/watch?v=... or https://youtu.be/...'
+                  : mode === 'github-mp4'
+                    ? 'https://github.com/user-attachments/assets/...'
+                    : 'Paste GIF/WebP URL or ./assets/demo.gif'
+              }
+              className={`${inputCls} flex-1`}
+            />
+
+            {mode === 'autoplay' && gh.selectedRepo && (
+              <CustomTooltip label={`Pick GIF / WebP from ${gh.selectedRepo.full_name}`}>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(true)}
+                  className="squircle-sm inline-flex shrink-0 items-center gap-1.5 border border-[#DDD4C0] border-b-[3px] bg-white px-3 py-2 text-xs font-bold text-[#90620A] transition hover:border-[#D98A0F] hover:bg-[#FEF3C7]/60"
+                >
+                  <FolderGit2 className="h-4 w-4 text-[#D98A0F]" />
+                  Pick from Repo
+                </button>
+              </CustomTooltip>
+            )}
+          </div>
+
+          <RepoImagePickerModal
+            open={pickerOpen}
+            onClose={() => setPickerOpen(false)}
+            onSelect={(relPath) => updateAttributes({ url: relPath })}
           />
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

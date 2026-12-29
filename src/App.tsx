@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Editor } from '@tiptap/react';
 import mdStudioLogo from './assets/md_logo_mark.svg';
+import { GitHubRepoConnectBar } from './components/GitHubRepoConnectBar';
 import { MarkTextReadmeEditor } from './components/MarkTextReadmeEditor';
 import { ShieldBuilderPanel } from './components/ShieldBuilderPanel';
 import { Alignment, CodeFormat, ShieldItem } from './types/studio';
+import { initGitHubSession } from './utils/githubRepoStore';
 
 export function App() {
   const [trayItems, setTrayItems] = useState<ShieldItem[]>([]);
@@ -14,6 +16,7 @@ export function App() {
 
   // Prevent accidental browser file navigation when dropping an image outside a drop zone
   useEffect(() => {
+    initGitHubSession();
     const prevent = (e: DragEvent) => {
       e.preventDefault();
     };
@@ -127,6 +130,8 @@ export function App() {
               </p>
             </div>
           </div>
+
+          <GitHubRepoConnectBar />
         </div>
       </header>
 
