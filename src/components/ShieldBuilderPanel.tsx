@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
-import { Activity, ChevronDown, Layers, Plus, Search, SlidersHorizontal, Wand2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, ChevronDown, FolderGit2, Layers, Plus, Search, SlidersHorizontal, Wand2 } from 'lucide-react';
 import {
   DYNAMIC_GITHUB_PRESETS,
   TECH_STACK_PRESETS,
 } from '../data/presets';
 import { ShieldItem, ShieldStyle } from '../types/studio';
+import { useGitHubRepoState } from '../utils/githubRepoStore';
 import {
   buildShieldImageUrl,
   createUid,
@@ -77,6 +78,8 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
   const [dynamicLink, setDynamicLink] = useState('');
   const [showDynamicAdvanced, setShowDynamicAdvanced] = useState(false);
   const [dynamicError, setDynamicError] = useState('');
+  const gh = useGitHubRepoState();
+  const lastAutoTargetRef = useRef<string>('');
 
   // Presets tab state
   const [techSearch, setTechSearch] = useState('');
@@ -109,6 +112,25 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
 
   const selectedGithubPreset = DYNAMIC_GITHUB_PRESETS.find((p) => p.id === selectedDynamicId);
   const selectedPkgPreset = PACKAGE_ENDPOINTS.find((p) => p.id === selectedDynamicId);
+
+  const connectedAutoTarget = useMemo(() => {
+    if (selectedPkgPreset) return '';
+    if (selectedGithubPreset?.needsUser) {
+      return gh.selectedRepo?.owner.login || gh.connectedUser?.login || '';
+    }
+    return gh.selectedRepo?.full_name || '';
+  }, [selectedPkgPreset, selectedGithubPreset, gh.selectedRepo, gh.connectedUser]);
+
+  useEffect(() => {
+    if (!connectedAutoTarget) return;
+    setRepoInput((prev) => {
+      if (!prev.trim() || prev.trim() === lastAutoTargetRef.current) {
+        lastAutoTargetRef.current = connectedAutoTarget;
+        return connectedAutoTarget;
+      }
+      return prev;
+    });
+  }, [connectedAutoTarget]);
 
   const dynamicTargetResolved = useMemo(() => {
     const raw = repoInput.trim() || 'vercel/next.js';
@@ -454,6 +476,28 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
               }
               className={inputCls}
             />
+            {connectedAutoTarget && (
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1 font-medium text-[#65A30D]">
+                  <FolderGit2 className="h-3.5 w-3.5" />
+                  {repoInput.trim() === connectedAutoTarget
+                    ? `Auto-synced: ${connectedAutoTarget}`
+                    : `Connected: ${connectedAutoTarget}`}
+                </span>
+                {repoInput.trim() !== connectedAutoTarget && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      lastAutoTargetRef.current = connectedAutoTarget;
+                      setRepoInput(connectedAutoTarget);
+                    }}
+                    className="font-semibold text-[#B4690E] underline hover:text-[#90620A]"
+                  >
+                    Use connected
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

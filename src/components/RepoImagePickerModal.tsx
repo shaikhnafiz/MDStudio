@@ -1,8 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { FolderOpen, Globe, Image as ImageIcon, Lock, Search, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  FolderOpen,
+  FolderPlus,
+  Globe,
+  Image as ImageIcon,
+  Lock,
+  Search,
+  Upload,
+  X,
+} from 'lucide-react';
 import {
   GitHubRepoImage,
   resolveRepoImagePreview,
+  uploadImageToRepo,
   useGitHubRepoState,
 } from '../utils/githubRepoStore';
 import { getLocalPreview } from '../utils/localPreviewStore';
@@ -63,6 +73,18 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
   const gh = useGitHubRepoState();
   const [query, setQuery] = useState('');
   const [activeFolder, setActiveFolder] = useState<string>('all');
+  const [uploadPanelOpen, setUploadPanelOpen] = useState(false);
+  const [uploadFolder, setUploadFolder] = useState('assets');
+  const [uploadCommitMsg, setUploadCommitMsg] = useState('');
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    if (gh.repoFolders.length > 0 && !gh.repoFolders.includes(uploadFolder)) {
+      setUploadFolder(gh.repoFolders.includes('assets') ? 'assets' : gh.repoFolders[0]);
+    }
+  }, [open, gh.repoFolders, uploadFolder]);
 
   useEffect(() => {
     if (!open) return;
@@ -95,6 +117,19 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
     });
   }, [baseImages, activeFolder, query]);
 
+  const handleUploadFile = async (file: File) => {
+    setUploadError(null);
+    const res = await uploadImageToRepo(file, uploadFolder, uploadCommitMsg);
+    if (res.ok && res.relPath) {
+      setUploadCommitMsg('');
+      setUploadPanelOpen(false);
+      onSelect(res.relPath);
+      onClose();
+    } else {
+      setUploadError(res.error || 'Could not upload image.');
+    }
+  };
+
   if (!open) return null;
 
   return (
@@ -104,14 +139,14 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="squircle flex max-h-[84vh] w-full max-w-3xl flex-col border border-[#DFD6BF] bg-[#FCF9F0] p-5 shadow-2xl"
+        className="squircle flex max-h-[86vh] w-full max-w-3xl flex-col border border-[#DFD6BF] bg-[#FCF9F0] p-5 shadow-2xl"
       >
         {/* Header */}
-        <div className="mb-3 flex items-center justify-between gap-3 border-b border-[#EDE5D2] pb-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-[#EDE5D2] pb-3">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-editorial text-lg font-bold text-[#1C1917]">
-                Pick Image from GitHub Repo
+                Repo Images
               </h2>
               {gh.selectedRepo && (
                 <span className="squircle-sm inline-flex items-center gap-1 border border-[#E5DEC9] bg-white px-2.5 py-0.5 text-xs font-semibold text-[#57534E]">
@@ -125,17 +160,114 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
               )}
             </div>
             <p className="mt-0.5 text-xs text-[#78716C]">
-              Exports clean relative path (e.g. ./assets/image.png) while previewing live in MDStudio.
+              Select an existing image or upload directly into any folder in your repository.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="squircle-sm p-1.5 text-[#78716C] hover:bg-[#EFE8D5] hover:text-[#1C1917]"
-          >
-            <X className="h-5 w-5" />
-          </button>
+
+          <div className="flex items-center gap-2">
+            {gh.selectedRepo && (
+              <button
+                type="button"
+                onClick={() => setUploadPanelOpen((v) => !v)}
+                className="squircle-sm inline-flex items-center gap-1.5 border border-[#7A5006] border-b-[3px] bg-gradient-to-b from-[#F6A612] to-[#A86F0B] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:from-[#EB9C0B] hover:to-[#90620A]"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {uploadPanelOpen ? 'Close Upload' : 'Upload to Repo'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="squircle-sm p-1.5 text-[#78716C] hover:bg-[#EFE8D5] hover:text-[#1C1917]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
+
+        {/* Upload New Image into Selected Folder */}
+        {uploadPanelOpen && gh.selectedRepo && (
+          <div className="squircle mb-3 space-y-3 border border-[#D98A0F]/45 bg-white p-3.5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#90620A]">
+                <FolderPlus className="h-4 w-4 text-[#D98A0F]" />
+                Upload &amp; Commit Image to {gh.selectedRepo.full_name}
+              </span>
+              <span className="text-[11px] font-medium text-[#78716C]">
+                Branch: {gh.selectedBranch}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#44403C]">
+                  Destination Folder (pick or type custom)
+                </label>
+                <input
+                  type="text"
+                  value={uploadFolder}
+                  onChange={(e) => setUploadFolder(e.target.value)}
+                  placeholder="e.g. assets or docs/images (empty for root)"
+                  className="squircle-sm w-full border border-[#DDD4C0] bg-[#FAF7F2] px-3 py-1.5 text-xs text-[#1C1917] focus:border-[#D98A0F] focus:bg-white focus:outline-none"
+                />
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {[...gh.repoFolders.slice(0, 6), 'root'].map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => setUploadFolder(f === 'root' ? '' : f)}
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
+                        (f === 'root' && uploadFolder.trim() === '') ||
+                        uploadFolder.trim() === f
+                          ? 'bg-[#FEF3C7] text-[#90620A] ring-1 ring-[#D98A0F]/40'
+                          : 'bg-[#FAF7F2] text-[#57534E] hover:bg-[#EFE8D5]'
+                      }`}
+                    >
+                      {f === 'root' ? '/ (root)' : f}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#44403C]">
+                  Commit Message (optional)
+                </label>
+                <input
+                  type="text"
+                  value={uploadCommitMsg}
+                  onChange={(e) => setUploadCommitMsg(e.target.value)}
+                  placeholder={`Add ${uploadFolder ? `${uploadFolder}/` : ''}image via MDStudio`}
+                  className="squircle-sm w-full border border-[#DDD4C0] bg-[#FAF7F2] px-3 py-1.5 text-xs text-[#1C1917] focus:border-[#D98A0F] focus:bg-white focus:outline-none"
+                />
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void handleUploadFile(file);
+                    e.target.value = '';
+                  }}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={gh.uploadingImage}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="squircle-sm mt-2 inline-flex w-full items-center justify-center gap-1.5 border border-[#3F6212] border-b-[3px] bg-gradient-to-b from-[#74B816] to-[#65A30D] px-3 py-1.5 text-xs font-bold text-white transition hover:from-[#65A30D] hover:to-[#578E0B] disabled:opacity-60"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {gh.uploadingImage ? 'Uploading & Committing...' : 'Choose Image & Upload to Repo'}
+                </button>
+              </div>
+            </div>
+
+            {uploadError && (
+              <p className="text-xs font-semibold text-[#DC2626]">{uploadError}</p>
+            )}
+          </div>
+        )}
 
         {/* Search & Folder Chips */}
         <div className="mb-3 space-y-2.5">
@@ -193,9 +325,7 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
                 No matching images found in {gh.selectedRepo.full_name}
               </p>
               <p className="mt-1 text-xs text-[#78716C]">
-                {filterAnimatedOnly
-                  ? 'Upload a .gif or .webp demo file to your repo, or clear search.'
-                  : 'Try another folder, branch, or search term.'}
+                Click Upload to Repo above to add an image directly to your repository.
               </p>
             </div>
           ) : (

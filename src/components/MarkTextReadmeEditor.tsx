@@ -20,9 +20,12 @@ import {
   Copy,
   Download,
   Eye,
+  ExternalLink,
   FileText,
   FileUp,
   Film,
+  GitCommitHorizontal,
+  Github,
   Grid2x2,
   Heading1,
   Heading2,
@@ -40,6 +43,7 @@ import {
   Sun,
   Table as TableIcon,
   Type,
+  X,
 } from 'lucide-react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
@@ -48,6 +52,10 @@ import { ShieldRowExtension } from '../editor/ShieldRowExtension';
 import { VideoEmbedExtension } from '../editor/VideoEmbedExtension';
 import { README_TEMPLATES } from '../data/presets';
 import { Alignment, CodeFormat, ShieldItem } from '../types/studio';
+import {
+  pushReadmeToRepo,
+  useGitHubRepoState,
+} from '../utils/githubRepoStore';
 import { createEmptyImageSlot } from '../utils/readmeBlocks';
 import { createUid } from '../utils/shieldUrl';
 import {
@@ -103,6 +111,17 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   const [templateMenuOpen, setTemplateMenuOpen] = useState(false);
   const templateMenuRef = useRef<HTMLDivElement | null>(null);
   const codeEditedRef = useRef(false);
+  const gh = useGitHubRepoState();
+  const lastRepoSyncKeyRef = useRef<string>('');
+  const loadedFromRepoRef = useRef<boolean>(false);
+  const [repoReadmePromptOpen, setRepoReadmePromptOpen] = useState(false);
+  const [pushModalOpen, setPushModalOpen] = useState(false);
+  const [commitMessage, setCommitMessage] = useState('Update README.md via MDStudio');
+  const [pushResult, setPushResult] = useState<{
+    ok?: boolean;
+    commitUrl?: string;
+    error?: string;
+  } | null>(null);
 
   const [markdownText, setMarkdownText] = useState<string>(() => {
     try {
@@ -544,6 +563,76 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
     reader.readAsText(file);
   };
 
+  const applyRepoReadmeContent = useCallback(
+    (content: string, filePath: string, repoLabel: string) => {
+      loadedFromRepoRef.current = true;
+      setRepoReadmePromptOpen(false);
+      setMarkdownText(content);
+      setUploadedFileName(`${repoLabel}: ${filePath}`);
+      try {
+        localStorage.setItem(STORAGE_MD_KEY, content);
+      } catch {
+        // ignore
+      }
+      if (editor) {
+        editor.commands.setContent(markdownToTiptapHtml(content));
+      }
+      setViewMode('write');
+    },
+    [editor]
+  );
+
+  // Auto-load existing README.md when a repo is selected (or prompt if user has unsaved custom edits)
+  useEffect(() => {
+    if (!gh.repoReadme || !editor) return;
+    const syncKey = `${gh.repoReadme.repoFullName}@${gh.repoReadme.branch}`;
+    if (lastRepoSyncKeyRef.current === syncKey) return;
+    lastRepoSyncKeyRef.current = syncKey;
+
+    if (!gh.repoReadme.content.trim()) {
+      setRepoReadmePromptOpen(false);
+      return;
+    }
+
+    const normalizedCurrent = markdownText.trim();
+    const normalizedInitial = INITIAL_README_MARKDOWN.trim();
+    const isUntouchedOrAlreadyRepo =
+      normalizedCurrent === '' ||
+      normalizedCurrent === normalizedInitial ||
+      loadedFromRepoRef.current;
+
+    if (isUntouchedOrAlreadyRepo) {
+      applyRepoReadmeContent(
+        gh.repoReadme.content,
+        gh.repoReadme.path,
+        gh.repoReadme.repoFullName
+      );
+    } else {
+      setRepoReadmePromptOpen(true);
+    }
+  }, [gh.repoReadme, editor, markdownText, applyRepoReadmeContent]);
+
+  const handleOpenPushModal = () => {
+    const isCreate = !gh.repoReadme?.sha;
+    const pathName = gh.repoReadme?.path || 'README.md';
+    setCommitMessage(
+      isCreate ? `Add ${pathName} via MDStudio` : `Update ${pathName} via MDStudio`
+    );
+    setPushResult(null);
+    setPushModalOpen(true);
+  };
+
+  const handleConfirmPush = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPushResult(null);
+    const res = await pushReadmeToRepo(markdownText, commitMessage);
+    if (res.ok) {
+      setPushResult({ ok: true, commitUrl: res.commitUrl });
+    } else {
+      setPushResult({ ok: false, error: res.error || 'Push failed.' });
+    }
+  };
+
   const codeLineCount = useMemo(
     () => Math.max(1, markdownText.split('\n').length),
     [markdownText]
@@ -689,8 +778,53 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <Download className="h-3.5 w-3.5" />
             Download README.md
           </button>
+
+          {gh.selectedRepo && (
+            <button
+              type="button"
+              onClick={handleOpenPushModal}
+              className="squircle flex items-center gap-1.5 border border-[#1C1917] border-b-[4px] bg-gradient-to-b from-[#292524] to-[#1C1917] px-4 py-1.5 text-sm font-bold text-[#FEF3C7] shadow-[0_1px_0_rgba(255,255,255,0.18)_inset] transition hover:from-[#1C1917] hover:to-black active:translate-y-[2px] active:border-b-[2px]"
+            >
+              <Github className="h-3.5 w-3.5 text-[#F6A612]" />
+              Push to GitHub
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Non-destructive Banner when Connected Repo already has a README.md */}
+      {repoReadmePromptOpen && gh.repoReadme?.content && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F6A612]/40 bg-[#FEF3C7]/70 px-4 py-2 text-xs text-[#292524]">
+          <span>
+            Found existing <strong>{gh.repoReadme.path}</strong> in{' '}
+            <strong>{gh.repoReadme.repoFullName}</strong> ({gh.repoReadme.branch}).
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (gh.repoReadme) {
+                  applyRepoReadmeContent(
+                    gh.repoReadme.content,
+                    gh.repoReadme.path,
+                    gh.repoReadme.repoFullName
+                  );
+                }
+              }}
+              className="squircle-sm border border-[#7A5006] bg-[#D98A0F] px-3 py-1 font-bold text-white hover:bg-[#B4690E]"
+            >
+              Load Repo README.md
+            </button>
+            <button
+              type="button"
+              onClick={() => setRepoReadmePromptOpen(false)}
+              className="rounded p-1 text-[#78716C] hover:text-[#1C1917]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Formatting Strip in Write Mode */}
       {viewMode === 'write' && editor && (
@@ -1131,6 +1265,105 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
         </div>
         <span>Saved locally</span>
       </div>
+
+      {/* Commit & Push README to Connected GitHub Repo Modal */}
+      {pushModalOpen && gh.selectedRepo && (
+        <div
+          onClick={() => setPushModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
+        >
+          <form
+            onSubmit={handleConfirmPush}
+            onClick={(e) => e.stopPropagation()}
+            className="squircle w-full max-w-md space-y-4 border border-[#DFD6BF] bg-[#FCF9F0] p-5 text-sm text-[#292524] shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[#EDE5D2] pb-2.5">
+              <div className="flex items-center gap-2">
+                <GitCommitHorizontal className="h-5 w-5 text-[#D98A0F]" />
+                <h2 className="font-editorial text-lg font-bold text-[#1C1917]">
+                  Push README to GitHub
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPushModalOpen(false)}
+                className="squircle-sm p-1 text-[#78716C] hover:bg-[#EFE8D5] hover:text-[#1C1917]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="squircle-sm space-y-1 border border-[#E5DEC9] bg-white p-3 text-xs text-[#57534E]">
+              <p>
+                <strong>Repository:</strong> {gh.selectedRepo.full_name} (
+                {gh.selectedRepo.private ? 'Private' : 'Public'})
+              </p>
+              <p>
+                <strong>Branch:</strong> {gh.selectedBranch}
+              </p>
+              <p>
+                <strong>File:</strong> {gh.repoReadme?.path || 'README.md'} (
+                {gh.repoReadme?.sha ? 'Update existing file' : 'Create new file'})
+              </p>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#44403C]">
+                Commit Message
+              </label>
+              <input
+                type="text"
+                value={commitMessage}
+                onChange={(e) => setCommitMessage(e.target.value)}
+                placeholder="Update README.md via MDStudio"
+                required
+                className="squircle-sm w-full border border-[#DDD4C0] bg-white px-3 py-2 text-sm text-[#1C1917] focus:border-[#D98A0F] focus:outline-none focus:ring-2 focus:ring-[#F6A612]/25"
+              />
+            </div>
+
+            {pushResult?.ok && (
+              <div className="squircle-sm border border-[#65A30D]/40 bg-[#ECFCCB] p-3 text-xs text-[#365314]">
+                <p className="font-bold">Committed &amp; pushed successfully!</p>
+                {pushResult.commitUrl && (
+                  <a
+                    href={pushResult.commitUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 inline-flex items-center gap-1 font-semibold underline"
+                  >
+                    View commit on GitHub
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            {pushResult?.ok === false && (
+              <div className="squircle-sm border border-[#DC2626]/40 bg-[#FEF2F2] p-3 text-xs font-semibold text-[#DC2626]">
+                {pushResult.error}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setPushModalOpen(false)}
+                className="squircle-sm border border-[#DDD4C0] bg-white px-3.5 py-2 text-xs font-bold text-[#57534E] hover:bg-[#EFE8D5]"
+              >
+                Close
+              </button>
+              <button
+                type="submit"
+                disabled={gh.pushingReadme}
+                className="squircle-sm inline-flex items-center gap-1.5 border border-[#7A5006] border-b-[3px] bg-gradient-to-b from-[#F6A612] to-[#A86F0B] px-4 py-2 text-xs font-bold text-white shadow-xs hover:from-[#EB9C0B] hover:to-[#90620A] disabled:opacity-60"
+              >
+                <GitCommitHorizontal className="h-4 w-4" />
+                {gh.pushingReadme ? 'Pushing...' : 'Commit & Push'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

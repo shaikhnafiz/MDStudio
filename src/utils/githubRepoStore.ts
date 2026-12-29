@@ -25,11 +25,23 @@ export interface GitHubRepoImage {
   name: string;
 }
 
+export interface GitHubRepoReadme {
+  path: string;
+  sha: string | null;
+  content: string;
+  repoFullName: string;
+  branch: string;
+  htmlUrl?: string;
+}
+
 export interface GitHubRepoState {
   configured: boolean;
   loadingSession: boolean;
   loadingRepos: boolean;
   loadingTree: boolean;
+  loadingReadme: boolean;
+  uploadingImage: boolean;
+  pushingReadme: boolean;
   connectedUser: GitHubUser | null;
   token: string | null;
   repos: GitHubRepoSummary[];
@@ -37,6 +49,8 @@ export interface GitHubRepoState {
   selectedBranch: string;
   branches: string[];
   repoImages: GitHubRepoImage[];
+  repoFolders: string[];
+  repoReadme: GitHubRepoReadme | null;
   error: string | null;
   authNotice: string | null;
 }
@@ -49,6 +63,9 @@ let state: GitHubRepoState = {
   loadingSession: true,
   loadingRepos: false,
   loadingTree: false,
+  loadingReadme: false,
+  uploadingImage: false,
+  pushingReadme: false,
   connectedUser: null,
   token: null,
   repos: [],
@@ -56,6 +73,8 @@ let state: GitHubRepoState = {
   selectedBranch: 'main',
   branches: [],
   repoImages: [],
+  repoFolders: ['assets', 'images'],
+  repoReadme: null,
   error: null,
   authNotice: null,
 };
@@ -106,6 +125,51 @@ function normalizeRepoRelPath(raw: string): string {
   return cleaned;
 }
 
+function decodeGitHubBase64Utf8(b64: string): string {
+  const clean = b64.replace(/\s+/g, '');
+  const bin = atob(clean);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+function encodeUtf8Base64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(bin);
+}
+
+function encodeArrayBufferBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(bin);
+}
+
+function extractFoldersFromTree(treeEntries: { path: string; type: string }[]): string[] {
+  const folderSet = new Set<string>(['assets', 'images']);
+  for (const entry of treeEntries) {
+    if (entry.type === 'tree') {
+      if (!entry.path.startsWith('.') && !entry.path.startsWith('node_modules')) {
+        folderSet.add(entry.path);
+      }
+    } else if (entry.type === 'blob' && IMAGE_EXT_REGEX.test(entry.path)) {
+      const idx = entry.path.lastIndexOf('/');
+      if (idx > 0) folderSet.add(entry.path.slice(0, idx));
+    }
+  }
+  return Array.from(folderSet).sort((a, b) => a.localeCompare(b));
+}
+
 export function registerPublicRepoImageUrls(
   repo: GitHubRepoSummary,
   branch: string,
@@ -117,6 +181,64 @@ export function registerPublicRepoImageUrls(
     registerLocalPreview(`./${img.path}`, rawUrl);
     registerLocalPreview(img.path, rawUrl);
     registerLocalPreview(`/${img.path}`, rawUrl);
+  }
+}
+
+export async function fetchRepoReadme(
+  repo: GitHubRepoSummary,
+  branchName: string,
+  token: string
+): Promise<GitHubRepoReadme | null> {
+  setState({ loadingReadme: true });
+  try {
+    const headers: Record<string, string> = {
+      Accept: 'application/vnd.github+json',
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    const res = await fetch(
+      `https://api.github.com/repos/${repo.full_name}/readme?ref=${encodeURIComponent(branchName)}`,
+      { headers }
+    );
+
+    if (res.status === 404) {
+      const emptyReadme: GitHubRepoReadme = {
+        path: 'README.md',
+        sha: null,
+        content: '',
+        repoFullName: repo.full_name,
+        branch: branchName,
+      };
+      setState({ loadingReadme: false, repoReadme: emptyReadme });
+      return emptyReadme;
+    }
+
+    if (!res.ok) {
+      setState({ loadingReadme: false });
+      return null;
+    }
+
+    const json = (await res.json()) as {
+      path?: string;
+      sha?: string;
+      content?: string;
+      html_url?: string;
+    };
+
+    const content = json.content ? decodeGitHubBase64Utf8(json.content) : '';
+    const loaded: GitHubRepoReadme = {
+      path: json.path || 'README.md',
+      sha: json.sha || null,
+      content,
+      repoFullName: repo.full_name,
+      branch: branchName,
+      htmlUrl: json.html_url,
+    };
+    setState({ loadingReadme: false, repoReadme: loaded });
+    return loaded;
+  } catch {
+    setState({ loadingReadme: false });
+    return null;
   }
 }
 
@@ -162,7 +284,8 @@ export async function refreshRepoTree(
       tree?: { path: string; type: string; sha: string; size?: number }[];
     };
 
-    const images: GitHubRepoImage[] = (treeJson.tree || [])
+    const entries = treeJson.tree || [];
+    const images: GitHubRepoImage[] = entries
       .filter((entry) => entry.type === 'blob' && IMAGE_EXT_REGEX.test(entry.path))
       .map((entry) => {
         const lastSlash = entry.path.lastIndexOf('/');
@@ -183,6 +306,7 @@ export async function refreshRepoTree(
       loadingTree: false,
       branches,
       repoImages: images,
+      repoFolders: extractFoldersFromTree(entries),
       error: null,
     });
   } catch {
@@ -208,6 +332,8 @@ export async function selectGitHubRepo(
       selectedBranch: 'main',
       branches: [],
       repoImages: [],
+      repoFolders: ['assets', 'images'],
+      repoReadme: null,
       error: null,
     });
     return;
@@ -224,9 +350,14 @@ export async function selectGitHubRepo(
     selectedBranch: branch,
     branches: [branch],
     repoImages: [],
+    repoReadme: null,
   });
+
   if (state.token) {
-    await refreshRepoTree(repo, branch, state.token);
+    await Promise.all([
+      refreshRepoTree(repo, branch, state.token),
+      fetchRepoReadme(repo, branch, state.token),
+    ]);
   }
 }
 
@@ -362,6 +493,8 @@ export async function disconnectGitHub() {
     selectedRepo: null,
     branches: [],
     repoImages: [],
+    repoFolders: ['assets', 'images'],
+    repoReadme: null,
     error: null,
     authNotice: null,
   });
@@ -369,6 +502,217 @@ export async function disconnectGitHub() {
 
 export function clearGitHubNotice() {
   setState({ authNotice: null, error: null });
+}
+
+export async function uploadImageToRepo(
+  file: File,
+  folder: string,
+  commitMessage?: string
+): Promise<{
+  ok: boolean;
+  relPath?: string;
+  error?: string;
+}> {
+  const { selectedRepo, selectedBranch, token, repoImages, repoFolders } = state;
+  if (!selectedRepo || !token) {
+    return { ok: false, error: 'Connect and select a GitHub repository first.' };
+  }
+
+  const cleanFolder = folder.trim().replace(/^\/+|\/+$/g, '').replace(/^root$/i, '');
+  const safeName = file.name.trim().replace(/[/\\]/g, '-');
+  const targetPath = cleanFolder ? `${cleanFolder}/${safeName}` : safeName;
+
+  setState({ uploadingImage: true, error: null });
+  try {
+    const buf = await file.arrayBuffer();
+    const contentB64 = encodeArrayBufferBase64(buf);
+
+    // Check existing SHA if overwriting an existing image at the same path
+    let existingSha: string | undefined = repoImages.find(
+      (img) => img.path.toLowerCase() === targetPath.toLowerCase()
+    )?.sha;
+
+    if (!existingSha) {
+      const checkRes = await fetch(
+        `https://api.github.com/repos/${selectedRepo.full_name}/contents/${encodeURI(targetPath)}?ref=${encodeURIComponent(selectedBranch)}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+          },
+        }
+      );
+      if (checkRes.ok) {
+        const checkJson = (await checkRes.json()) as { sha?: string };
+        existingSha = checkJson.sha;
+      }
+    }
+
+    const putRes = await fetch(
+      `https://api.github.com/repos/${selectedRepo.full_name}/contents/${encodeURI(targetPath)}`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: commitMessage?.trim() || `Add ${targetPath} via MDStudio`,
+          content: contentB64,
+          branch: selectedBranch,
+          ...(existingSha ? { sha: existingSha } : {}),
+        }),
+      }
+    );
+
+    if (!putRes.ok) {
+      const errBody = (await putRes.json().catch(() => ({}))) as { message?: string };
+      const msg = errBody.message || `Upload failed (${putRes.status})`;
+      setState({ uploadingImage: false, error: msg });
+      return { ok: false, error: msg };
+    }
+
+    const putJson = (await putRes.json()) as {
+      content?: { sha?: string; path?: string; size?: number };
+    };
+    const finalPath = putJson.content?.path || targetPath;
+    const newSha = putJson.content?.sha || existingSha || '';
+
+    const blobUrl = URL.createObjectURL(file);
+    const relPath = `./${finalPath}`;
+    registerLocalPreview(relPath, blobUrl);
+    registerLocalPreview(finalPath, blobUrl);
+    registerLocalPreview(`/${finalPath}`, blobUrl);
+
+    const lastSlash = finalPath.lastIndexOf('/');
+    const newEntry: GitHubRepoImage = {
+      path: finalPath,
+      sha: newSha,
+      size: putJson.content?.size || file.size,
+      folder: lastSlash === -1 ? 'root' : finalPath.slice(0, lastSlash),
+      name: lastSlash === -1 ? finalPath : finalPath.slice(lastSlash + 1),
+    };
+
+    const nextImages = [
+      newEntry,
+      ...repoImages.filter((i) => i.path.toLowerCase() !== finalPath.toLowerCase()),
+    ];
+    const nextFolders =
+      cleanFolder && !repoFolders.includes(cleanFolder)
+        ? [...repoFolders, cleanFolder].sort((a, b) => a.localeCompare(b))
+        : repoFolders;
+
+    setState({
+      uploadingImage: false,
+      repoImages: nextImages,
+      repoFolders: nextFolders,
+      error: null,
+    });
+
+    return { ok: true, relPath };
+  } catch {
+    setState({
+      uploadingImage: false,
+      error: 'Network error while uploading image to GitHub.',
+    });
+    return { ok: false, error: 'Network error while uploading image to GitHub.' };
+  }
+}
+
+export async function pushReadmeToRepo(
+  markdownContent: string,
+  commitMessage: string
+): Promise<{
+  ok: boolean;
+  commitUrl?: string;
+  fileUrl?: string;
+  error?: string;
+}> {
+  const { selectedRepo, selectedBranch, token, repoReadme } = state;
+  if (!selectedRepo || !token) {
+    return { ok: false, error: 'Connect and select a GitHub repository first.' };
+  }
+
+  const targetPath = repoReadme?.path || 'README.md';
+  setState({ pushingReadme: true, error: null });
+
+  try {
+    // Always fetch latest SHA so back-to-back pushes never conflict
+    let latestSha = repoReadme?.sha || undefined;
+    const headRes = await fetch(
+      `https://api.github.com/repos/${selectedRepo.full_name}/contents/${encodeURI(targetPath)}?ref=${encodeURIComponent(selectedBranch)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+        },
+      }
+    );
+    if (headRes.ok) {
+      const headJson = (await headRes.json()) as { sha?: string };
+      if (headJson.sha) latestSha = headJson.sha;
+    } else if (headRes.status === 404) {
+      latestSha = undefined;
+    }
+
+    const putRes = await fetch(
+      `https://api.github.com/repos/${selectedRepo.full_name}/contents/${encodeURI(targetPath)}`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message:
+            commitMessage.trim() ||
+            (latestSha ? `Update ${targetPath} via MDStudio` : `Create ${targetPath} via MDStudio`),
+          content: encodeUtf8Base64(markdownContent),
+          branch: selectedBranch,
+          ...(latestSha ? { sha: latestSha } : {}),
+        }),
+      }
+    );
+
+    if (!putRes.ok) {
+      const errBody = (await putRes.json().catch(() => ({}))) as { message?: string };
+      const msg = errBody.message || `Push failed (${putRes.status})`;
+      setState({ pushingReadme: false, error: msg });
+      return { ok: false, error: msg };
+    }
+
+    const putJson = (await putRes.json()) as {
+      content?: { sha?: string; html_url?: string };
+      commit?: { html_url?: string };
+    };
+
+    setState({
+      pushingReadme: false,
+      repoReadme: {
+        path: targetPath,
+        sha: putJson.content?.sha || latestSha || null,
+        content: markdownContent,
+        repoFullName: selectedRepo.full_name,
+        branch: selectedBranch,
+        htmlUrl: putJson.content?.html_url,
+      },
+      error: null,
+    });
+
+    return {
+      ok: true,
+      commitUrl: putJson.commit?.html_url,
+      fileUrl: putJson.content?.html_url,
+    };
+  } catch {
+    setState({
+      pushingReadme: false,
+      error: 'Network error while pushing README to GitHub.',
+    });
+    return { ok: false, error: 'Network error while pushing README to GitHub.' };
+  }
 }
 
 /**
