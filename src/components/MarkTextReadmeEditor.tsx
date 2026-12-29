@@ -1987,10 +1987,6 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
               </div>
             )}
           </div>
-
-          <span className="ml-auto hidden text-xs text-[#648071] xl:inline">
-            Type <kbd className="rounded bg-[#E6F4EC] px-1.5 py-0.5 font-semibold text-[#064E3B]">/</kbd> for commands
-          </span>
         </div>
       )}
 
