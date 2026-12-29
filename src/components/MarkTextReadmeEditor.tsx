@@ -11,9 +11,11 @@ import Link from '@tiptap/extension-link';
 import {
   AlignCenter,
   AlignLeft,
+  AlignRight,
   Bold,
   BookOpen,
   Check,
+  ChevronDown,
   Code,
   Code2,
   Columns2,
@@ -35,6 +37,8 @@ import {
   Heading3,
   Heading4,
   Image as ImageIcon,
+  IndentDecrease,
+  IndentIncrease,
   Italic,
   Link as LinkIcon,
   List,
@@ -44,11 +48,15 @@ import {
   Minus,
   Moon,
   PenLine,
+  Plus,
   Quote,
+  Redo2,
   Shield,
+  Strikethrough,
   Sun,
   Table as TableIcon,
   Type,
+  Undo2,
   X,
 } from 'lucide-react';
 import { marked } from 'marked';
@@ -118,6 +126,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   const [linkInputUrl, setLinkInputUrl] = useState('https://');
   const [templateMenuOpen, setTemplateMenuOpen] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [blockStyleMenuOpen, setBlockStyleMenuOpen] = useState(false);
+  const [insertMenuOpen, setInsertMenuOpen] = useState(false);
   const [tablePickerOpen, setTablePickerOpen] = useState(false);
   const [tableHover, setTableHover] = useState<{ rows: number; cols: number } | null>(null);
   const [tableRows, setTableRows] = useState(3);
@@ -125,6 +135,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   const [tableWithHeader, setTableWithHeader] = useState(true);
   const templateMenuRef = useRef<HTMLDivElement | null>(null);
   const outlineMenuRef = useRef<HTMLDivElement | null>(null);
+  const blockStyleMenuRef = useRef<HTMLDivElement | null>(null);
+  const insertMenuRef = useRef<HTMLDivElement | null>(null);
   const tableMenuRef = useRef<HTMLDivElement | null>(null);
   const codeEditedRef = useRef(false);
   const gh = useGitHubRepoState();
@@ -745,6 +757,18 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       ) {
         setTablePickerOpen(false);
       }
+      if (
+        blockStyleMenuRef.current &&
+        !blockStyleMenuRef.current.contains(e.target as Node)
+      ) {
+        setBlockStyleMenuOpen(false);
+      }
+      if (
+        insertMenuRef.current &&
+        !insertMenuRef.current.contains(e.target as Node)
+      ) {
+        setInsertMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
@@ -1008,12 +1032,140 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
 
       {/* Sticky Formatting Strip in Write Mode */}
       {viewMode === 'write' && editor && (
-        <div className="sticky top-0 z-30 flex flex-wrap items-center gap-1 border-b border-[#E2E8F0] bg-[#F8FAFC]/95 px-4 py-2 text-sm text-[#0F172A] shadow-xs backdrop-blur-sm">
-          <CustomTooltip label="Bold" position="bottom">
+        <div className="sticky top-0 z-30 flex flex-wrap items-center gap-0.5 border-b border-[#E2E8F0] bg-[#F8FAFC]/95 px-3 py-1.5 text-sm text-[#0F172A] shadow-xs backdrop-blur-sm sm:px-4">
+          {/* Undo / Redo */}
+          <CustomTooltip label="Undo (Ctrl+Z)" position="bottom">
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().undo().run()}
+              disabled={!editor.can().undo()}
+              className="rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] disabled:opacity-35"
+            >
+              <Undo2 className="h-4 w-4" />
+            </button>
+          </CustomTooltip>
+          <CustomTooltip label="Redo (Ctrl+Y)" position="bottom">
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().redo().run()}
+              disabled={!editor.can().redo()}
+              className="rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] disabled:opacity-35"
+            >
+              <Redo2 className="h-4 w-4" />
+            </button>
+          </CustomTooltip>
+
+          <span className="mx-1 h-4 w-px bg-[#D5E9DD]" />
+
+          {/* Compact Block / Heading Style Dropdown */}
+          <div ref={blockStyleMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setBlockStyleMenuOpen((o) => !o)}
+              className={`squircle-sm flex items-center gap-1 px-2 py-1.5 text-xs font-semibold transition ${
+                blockStyleMenuOpen
+                  ? 'bg-[#DCFCE7] text-[#065F46]'
+                  : 'text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+              }`}
+            >
+              <span>
+                {editor.isActive('heading', { level: 1 })
+                  ? 'H1'
+                  : editor.isActive('heading', { level: 2 })
+                    ? 'H2'
+                    : editor.isActive('heading', { level: 3 })
+                      ? 'H3'
+                      : editor.isActive('heading', { level: 4 })
+                        ? 'H4'
+                        : editor.isActive('blockquote')
+                          ? 'Quote'
+                          : editor.isActive('codeBlock')
+                            ? 'Code'
+                            : 'Text'}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 text-[#527362]" />
+            </button>
+            {blockStyleMenuOpen && (
+              <div className="squircle absolute left-0 top-full z-40 mt-1.5 w-48 border border-[#CFE4D8] bg-white p-1 shadow-[0_14px_34px_-8px_rgba(6,78,59,0.18)]">
+                {[
+                  {
+                    label: 'Paragraph',
+                    icon: Type,
+                    active: editor.isActive('paragraph') && !editor.isActive('blockquote'),
+                    action: () => editor.chain().focus().setParagraph().run(),
+                  },
+                  {
+                    label: 'Heading 1',
+                    icon: Heading1,
+                    active: editor.isActive('heading', { level: 1 }),
+                    action: () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
+                  },
+                  {
+                    label: 'Heading 2',
+                    icon: Heading2,
+                    active: editor.isActive('heading', { level: 2 }),
+                    action: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+                  },
+                  {
+                    label: 'Heading 3',
+                    icon: Heading3,
+                    active: editor.isActive('heading', { level: 3 }),
+                    action: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
+                  },
+                  {
+                    label: 'Heading 4',
+                    icon: Heading4,
+                    active: editor.isActive('heading', { level: 4 }),
+                    action: () => editor.chain().focus().toggleHeading({ level: 4 }).run(),
+                  },
+                  {
+                    label: 'Blockquote',
+                    icon: Quote,
+                    active: editor.isActive('blockquote'),
+                    action: () => editor.chain().focus().toggleBlockquote().run(),
+                  },
+                  {
+                    label: 'Code Block',
+                    icon: Code2,
+                    active: editor.isActive('codeBlock'),
+                    action: () => editor.chain().focus().toggleCodeBlock().run(),
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => {
+                        item.action();
+                        setBlockStyleMenuOpen(false);
+                      }}
+                      className={`squircle-sm flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                        item.active
+                          ? 'bg-[#DCFCE7] font-semibold text-[#065F46]'
+                          : 'text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <Icon className="h-3.5 w-3.5 text-[#059669]" />
+                        <span>{item.label}</span>
+                      </span>
+                      {item.active && <Check className="h-3.5 w-3.5 text-[#059669]" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <span className="mx-1 h-4 w-px bg-[#D5E9DD]" />
+
+          {/* Inline Formatting */}
+          <CustomTooltip label="Bold (Ctrl+B)" position="bottom">
             <button
               type="button"
               onClick={() => editor.chain().focus().toggleBold().run()}
-              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+              className={`rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
                 editor.isActive('bold') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
@@ -1021,11 +1173,11 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             </button>
           </CustomTooltip>
 
-          <CustomTooltip label="Italic" position="bottom">
+          <CustomTooltip label="Italic (Ctrl+I)" position="bottom">
             <button
               type="button"
               onClick={() => editor.chain().focus().toggleItalic().run()}
-              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+              className={`rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
                 editor.isActive('italic') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
@@ -1033,11 +1185,23 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             </button>
           </CustomTooltip>
 
+          <CustomTooltip label="Strikethrough" position="bottom">
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().toggleStrike().run()}
+              className={`rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+                editor.isActive('strike') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
+              }`}
+            >
+              <Strikethrough className="h-4 w-4" />
+            </button>
+          </CustomTooltip>
+
           <CustomTooltip label="Inline Code" position="bottom">
             <button
               type="button"
               onClick={() => editor.chain().focus().toggleCode().run()}
-              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+              className={`rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
                 editor.isActive('code') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
@@ -1049,7 +1213,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={() => setLinkModalOpen((o) => !o)}
-              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+              className={`rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
                 editor.isActive('link') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
@@ -1088,13 +1252,14 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             </div>
           )}
 
-          <span className="mx-1 h-5 w-px bg-[#D5E9DD]" />
+          <span className="mx-1 h-4 w-px bg-[#D5E9DD]" />
 
+          {/* Alignment: Left / Center / Right */}
           <CustomTooltip label="Align Left" position="bottom">
             <button
               type="button"
               onClick={() => editor.chain().focus().setTextAlign('left').run()}
-              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+              className={`rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
                 editor.isActive({ textAlign: 'left' }) ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
@@ -1106,7 +1271,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={() => editor.chain().focus().setTextAlign('center').run()}
-              className={`rounded-lg p-2 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+              className={`rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
                 editor.isActive({ textAlign: 'center' }) ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
@@ -1114,86 +1279,263 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             </button>
           </CustomTooltip>
 
-          <span className="mx-1 h-5 w-px bg-[#D5E9DD]" />
+          <CustomTooltip label="Align Right" position="bottom">
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().setTextAlign('right').run()}
+              className={`rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+                editor.isActive({ textAlign: 'right' }) ? 'bg-[#DCFCE7] text-[#065F46]' : ''
+              }`}
+            >
+              <AlignRight className="h-4 w-4" />
+            </button>
+          </CustomTooltip>
 
-          <button
-            type="button"
-            onClick={() =>
-              editor
-                .chain()
-                .focus()
-                .insertContent({
-                  type: 'imageGrid',
-                  attrs: {
-                    layout: '1-col',
-                    mode: 'html-table',
-                    align: 'center',
-                    showCaptions: true,
-                    slots: [createEmptyImageSlot(0)],
-                  },
-                })
-                .run()
-            }
-            className="squircle-sm flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
-          >
-            <ImageIcon className="h-4 w-4 text-[#059669]" />
-            + Image
-          </button>
+          <span className="mx-1 h-4 w-px bg-[#D5E9DD]" />
 
-          <button
-            type="button"
-            onClick={() =>
-              editor
-                .chain()
-                .focus()
-                .insertContent({
-                  type: 'imageGrid',
-                  attrs: {
-                    layout: '2-col',
-                    mode: 'html-table',
-                    align: 'center',
-                    showCaptions: true,
-                    slots: [createEmptyImageSlot(0), createEmptyImageSlot(1)],
-                  },
-                })
-                .run()
-            }
-            className="squircle-sm flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
-          >
-            <Columns2 className="h-4 w-4 text-[#059669]" />
-            + Image Grid
-          </button>
+          {/* Lists & Sub-bullet Indent/Outdent */}
+          <CustomTooltip label="Bullet List" position="bottom">
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().toggleBulletList().run()}
+              className={`rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+                editor.isActive('bulletList') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
+              }`}
+            >
+              <List className="h-4 w-4" />
+            </button>
+          </CustomTooltip>
 
-          <button
-            type="button"
-            onClick={() =>
-              editor
-                .chain()
-                .focus()
-                .insertContent({
-                  type: 'videoEmbed',
-                  attrs: {
-                    mode: 'youtube',
-                    url: '',
-                    coverUrl: '',
-                    width: '100%',
-                    align: 'center',
-                    caption: '',
-                    showShield: true,
-                    shieldLabel: 'Watch',
-                    shieldMessage: 'Demo Video',
-                    shieldColor: '059669',
-                    shieldLogo: 'youtube',
-                    shieldStyle: 'for-the-badge',
-                  },
-                })
-                .run()
-            }
-            className="squircle-sm flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
-          >
-            <Film className="h-4 w-4 text-[#059669]" />
-            + Video
-          </button>
+          <CustomTooltip label="Numbered List" position="bottom">
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().toggleOrderedList().run()}
+              className={`rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] ${
+                editor.isActive('orderedList') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
+              }`}
+            >
+              <ListOrdered className="h-4 w-4" />
+            </button>
+          </CustomTooltip>
+
+          <CustomTooltip label="Sub-bullet / Indent (Tab)" position="bottom">
+            <button
+              type="button"
+              disabled={!editor.can().sinkListItem('listItem')}
+              onClick={() => editor.chain().focus().sinkListItem('listItem').run()}
+              className="rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] disabled:opacity-35"
+            >
+              <IndentIncrease className="h-4 w-4" />
+            </button>
+          </CustomTooltip>
+
+          <CustomTooltip label="Outdent (Shift+Tab)" position="bottom">
+            <button
+              type="button"
+              disabled={!editor.can().liftListItem('listItem')}
+              onClick={() => editor.chain().focus().liftListItem('listItem').run()}
+              className="rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] disabled:opacity-35"
+            >
+              <IndentDecrease className="h-4 w-4" />
+            </button>
+          </CustomTooltip>
+
+          <span className="mx-1 h-4 w-px bg-[#D5E9DD]" />
+
+          {/* Unified + Insert Menu (Keeps Toolbar Clean) */}
+          <div ref={insertMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setInsertMenuOpen((o) => !o)}
+              className={`squircle-sm flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold transition ${
+                insertMenuOpen
+                  ? 'bg-[#DCFCE7] text-[#065F46]'
+                  : 'text-[#2E5240] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+              }`}
+            >
+              <Plus className="h-3.5 w-3.5 text-[#059669]" />
+              <span>Insert</span>
+              <ChevronDown className="h-3.5 w-3.5 text-[#527362]" />
+            </button>
+            {insertMenuOpen && (
+              <div className="squircle absolute left-0 top-full z-40 mt-1.5 w-56 border border-[#CFE4D8] bg-white p-1.5 shadow-[0_16px_40px_-10px_rgba(6,78,59,0.2)]">
+                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#84A393]">
+                  Media &amp; Blocks
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    editor
+                      .chain()
+                      .focus()
+                      .insertContent({
+                        type: 'imageGrid',
+                        attrs: {
+                          layout: '1-col',
+                          mode: 'html-table',
+                          align: 'center',
+                          showCaptions: true,
+                          slots: [createEmptyImageSlot(0)],
+                        },
+                      })
+                      .run();
+                    setInsertMenuOpen(false);
+                  }}
+                  className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                >
+                  <ImageIcon className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>Single Image (1-Col)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    editor
+                      .chain()
+                      .focus()
+                      .insertContent({
+                        type: 'imageGrid',
+                        attrs: {
+                          layout: '2-col',
+                          mode: 'html-table',
+                          align: 'center',
+                          showCaptions: true,
+                          slots: [createEmptyImageSlot(0), createEmptyImageSlot(1)],
+                        },
+                      })
+                      .run();
+                    setInsertMenuOpen(false);
+                  }}
+                  className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                >
+                  <Columns2 className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>2-Col Image Grid</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    editor
+                      .chain()
+                      .focus()
+                      .insertContent({
+                        type: 'imageGrid',
+                        attrs: {
+                          layout: '3-col',
+                          mode: 'html-table',
+                          align: 'center',
+                          showCaptions: true,
+                          slots: [
+                            createEmptyImageSlot(0),
+                            createEmptyImageSlot(1),
+                            createEmptyImageSlot(2),
+                          ],
+                        },
+                      })
+                      .run();
+                    setInsertMenuOpen(false);
+                  }}
+                  className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                >
+                  <Columns3 className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>3-Col Image Grid</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    editor
+                      .chain()
+                      .focus()
+                      .insertContent({
+                        type: 'imageGrid',
+                        attrs: {
+                          layout: '2x2',
+                          mode: 'html-table',
+                          align: 'center',
+                          showCaptions: true,
+                          slots: [
+                            createEmptyImageSlot(0),
+                            createEmptyImageSlot(1),
+                            createEmptyImageSlot(2),
+                            createEmptyImageSlot(3),
+                          ],
+                        },
+                      })
+                      .run();
+                    setInsertMenuOpen(false);
+                  }}
+                  className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                >
+                  <Grid2x2 className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>2×2 Image Grid</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    editor
+                      .chain()
+                      .focus()
+                      .insertContent({
+                        type: 'videoEmbed',
+                        attrs: {
+                          mode: 'youtube',
+                          url: '',
+                          coverUrl: '',
+                          width: '100%',
+                          align: 'center',
+                          caption: '',
+                          showShield: true,
+                          shieldLabel: 'Watch',
+                          shieldMessage: 'Demo Video',
+                          shieldColor: '059669',
+                          shieldLogo: 'youtube',
+                          shieldStyle: 'for-the-badge',
+                        },
+                      })
+                      .run();
+                    setInsertMenuOpen(false);
+                  }}
+                  className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                >
+                  <Film className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>Video / Demo Embed</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    editor.chain().focus().setHorizontalRule().run();
+                    setInsertMenuOpen(false);
+                  }}
+                  className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                >
+                  <Minus className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>Divider Line (---)</span>
+                </button>
+                {trayItems.some((i) => i.kind !== 'break') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      editor
+                        .chain()
+                        .focus()
+                        .insertContent({
+                          type: 'shieldRow',
+                          attrs: {
+                            items: trayItems.map((i) => ({ ...i, id: createUid('sh') })),
+                            align: trayAlign,
+                            format: trayFormat,
+                          },
+                        })
+                        .run();
+                      setInsertMenuOpen(false);
+                    }}
+                    className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                  >
+                    <Shield className="h-3.5 w-3.5 text-[#059669]" />
+                    <span>Insert Added Shields</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* Custom Row × Col Table Picker */}
           <div ref={tableMenuRef} className="relative">
@@ -1337,7 +1679,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             )}
           </div>
 
-          <span className="ml-auto hidden text-xs text-[#648071] sm:inline">
+          <span className="ml-auto hidden text-xs text-[#648071] xl:inline">
             Type <kbd className="rounded bg-[#E6F4EC] px-1.5 py-0.5 font-semibold text-[#064E3B]">/</kbd> for commands
           </span>
         </div>

@@ -303,14 +303,47 @@ function serializeVideoEmbedAttrs(attrs: Record<string, unknown>): string {
   return `<p align="${align}">\n  <img src="${escapeHtml(gifSrc)}" alt="${escapeHtml(caption || 'Demo')}" width="${width}" />${shield}${cap}\n</p>`;
 }
 
-function serializeListNode(node: JSONContent, ordered: boolean): string {
+function serializeListNode(
+  node: JSONContent,
+  ordered: boolean,
+  indent = ''
+): string {
   const items = node.content || [];
+  const childIndent = indent + (ordered ? '   ' : '  ');
   return items
     .map((li, idx) => {
       const prefix = ordered ? `${idx + 1}. ` : '- ';
-      const firstPara = li.content?.[0];
-      const text = serializeInlineContent(firstPara?.content);
-      return `${prefix}${text}`;
+      const children = li.content || [];
+      const firstChild = children[0];
+      const firstLineText =
+        firstChild?.type === 'paragraph'
+          ? serializeInlineContent(firstChild.content)
+          : firstChild?.type === 'codeBlock'
+            ? `\`${(firstChild.content || []).map((c) => c.text || '').join('')}\``
+            : '';
+
+      const lines: string[] = [`${indent}${prefix}${firstLineText}`];
+
+      const restStart = firstChild && firstChild.type === 'paragraph' ? 1 : 0;
+      for (let i = restStart; i < children.length; i++) {
+        const child = children[i];
+        if (child.type === 'bulletList') {
+          lines.push(serializeListNode(child, false, childIndent));
+        } else if (child.type === 'orderedList') {
+          lines.push(serializeListNode(child, true, childIndent));
+        } else if (child.type === 'paragraph') {
+          const t = serializeInlineContent(child.content);
+          if (t) lines.push(`${childIndent}${t}`);
+        } else if (child.type === 'codeBlock') {
+          const lang = (child.attrs?.language as string) || '';
+          const code = (child.content || []).map((c) => c.text || '').join('');
+          lines.push(`${childIndent}\`\`\`${lang}`);
+          code.split('\n').forEach((l) => lines.push(`${childIndent}${l}`));
+          lines.push(`${childIndent}\`\`\``);
+        }
+      }
+
+      return lines.join('\n');
     })
     .join('\n');
 }
