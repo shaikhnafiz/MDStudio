@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Editor } from '@tiptap/react';
-import { CheckCircle2, Star } from 'lucide-react';
+import { CheckCircle2, Github, Scale, Star } from 'lucide-react';
 import websiteHeaderLogo from './assets/MDStudio-website-header-logo.svg';
 import { GitHubRepoConnectBar } from './components/GitHubRepoConnectBar';
 import { MarkTextReadmeEditor } from './components/MarkTextReadmeEditor';
@@ -139,38 +139,35 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
       <header className="relative z-50 border-b border-[#E2E8F0] bg-white">
         <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-5 py-3 sm:px-7">
-          <div className="flex flex-wrap items-center gap-3">
-            <a
-              href="/"
-              aria-label="MDStudio Home"
-              className="inline-flex items-center transition hover:opacity-90"
-            >
-              <img
-                src={websiteHeaderLogo}
-                alt="MDStudio"
-                className="h-9 w-auto select-none sm:h-10"
-                draggable={false}
-              />
-            </a>
-            <span className="hidden text-xs font-semibold tracking-wide text-[#475569] sm:inline">
-              github readme studio
-            </span>
-          </div>
+          <a
+            href="/"
+            aria-label="MDStudio Home"
+            className="inline-flex items-center transition hover:opacity-90"
+          >
+            <img
+              src={websiteHeaderLogo}
+              alt="MDStudio"
+              className="h-9 w-auto select-none sm:h-10"
+              draggable={false}
+            />
+          </a>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <a
               href="https://github.com/shaikhnafiz/MDStudio"
               target="_blank"
               rel="noreferrer"
-              className="squircle-sm inline-flex items-center gap-2 border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
+              className="squircle-sm inline-flex items-center gap-2.5 border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
             >
-              <Star className="h-4 w-4 fill-[#84CC16] text-[#65A30D]" />
-              <span>Star</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Star className="h-4 w-4 shrink-0 fill-[#84CC16] text-[#65A30D]" />
+                <span>Star</span>
+              </span>
               {starCount !== null && (
-                <span className="font-code text-xs font-bold tabular-nums text-[#059669]">
+                <span className="border-l border-[#E2E8F0] pl-2.5 text-sm font-semibold tabular-nums text-[#059669]">
                   {starCount}
                 </span>
               )}
@@ -181,7 +178,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1680px] grid-cols-1 gap-5 px-5 py-5 sm:px-7 lg:grid-cols-12">
+      <main className="mx-auto grid w-full max-w-[1680px] flex-1 grid-cols-1 gap-5 px-5 py-5 sm:px-7 lg:grid-cols-12">
         <aside aria-label="GitHub Shield Builder" className="lg:sticky lg:top-5 lg:col-span-4 lg:self-start">
           <ShieldBuilderPanel onAddShield={handleAddShield} />
         </aside>
@@ -195,6 +192,58 @@ export function App() {
           />
         </section>
       </main>
+
+      <footer className="mt-auto border-t border-[#E2E8F0] bg-white">
+        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-7">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-[#334155]">
+            <span>
+              Developed by{' '}
+              <span className="font-bold text-[#0F172A]">Nafiz Barakah</span>
+            </span>
+            <span className="text-[#CBD5E1]" aria-hidden="true">
+              |
+            </span>
+            <a
+              href="https://github.com/shaikhnafiz/MDStudio/blob/main/LICENSE"
+              target="_blank"
+              rel="noreferrer"
+              className="squircle-sm inline-flex items-center gap-1.5 border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#065F46] transition hover:border-[#10B981] hover:bg-[#DCFCE7]"
+            >
+              <Scale className="h-3.5 w-3.5 text-[#059669]" />
+              MIT License
+            </a>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href="https://github.com/shaikhnafiz"
+              target="_blank"
+              rel="noreferrer"
+              className="squircle-sm inline-flex items-center gap-2 border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
+            >
+              <Github className="h-4 w-4 text-[#059669]" />
+              <span>GitHub</span>
+            </a>
+
+            <a
+              href="https://www.facebook.com/nafizbarakah"
+              target="_blank"
+              rel="noreferrer"
+              className="squircle-sm inline-flex items-center gap-2 border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+                className="h-4 w-4 text-[#059669]"
+              >
+                <path d="M22 12.061C22 6.504 17.523 2 12 2S2 6.504 2 12.061C2 17.083 5.657 21.245 10.438 22v-7.03H7.898v-2.909h2.54V9.845c0-2.522 1.492-3.915 3.777-3.915 1.094 0 2.238.197 2.238.197v2.476h-1.26c-1.243 0-1.63.775-1.63 1.57v1.888h2.773l-.443 2.909h-2.33V22C18.343 21.245 22 17.083 22 12.061Z" />
+              </svg>
+              <span>Facebook</span>
+            </a>
+          </div>
+        </div>
+      </footer>
 
       {toast && (
         <div className="squircle fixed bottom-5 right-5 z-50 flex items-center gap-2.5 border border-[#A7F3D0] bg-[#0F241A] px-4 py-3 text-sm font-semibold text-white shadow-xl">
