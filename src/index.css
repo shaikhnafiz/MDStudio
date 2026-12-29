@@ -470,3 +470,110 @@
   background-color: var(--gh-bg);
   color: var(--gh-fg);
 }
+
+/* GitHub Alerts / Callouts in Preview */
+.gh-preview .gh-alert {
+  padding: 0.5rem 1rem;
+  margin-bottom: 16px;
+  border-left: 0.25em solid var(--gh-border);
+  border-radius: 0 6px 6px 0;
+}
+
+.gh-preview .gh-alert > :last-child {
+  margin-bottom: 0;
+}
+
+.gh-preview .gh-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.95em;
+  margin-bottom: 6px;
+}
+
+.gh-preview .gh-alert-note {
+  border-left-color: #0969da;
+}
+.gh-preview .gh-alert-note .gh-alert-title {
+  color: #0969da;
+}
+.gh-dark .gh-alert-note {
+  border-left-color: #4493f8;
+}
+.gh-dark .gh-alert-note .gh-alert-title {
+  color: #4493f8;
+}
+
+.gh-preview .gh-alert-tip {
+  border-left-color: #1a7f37;
+}
+.gh-preview .gh-alert-tip .gh-alert-title {
+  color: #1a7f37;
+}
+.gh-dark .gh-alert-tip {
+  border-left-color: #3fb950;
+}
+.gh-dark .gh-alert-tip .gh-alert-title {
+  color: #3fb950;
+}
+
+.gh-preview .gh-alert-important {
+  border-left-color: #8250df;
+}
+.gh-preview .gh-alert-important .gh-alert-title {
+  color: #8250df;
+}
+.gh-dark .gh-alert-important {
+  border-left-color: #ab7df8;
+}
+.gh-dark .gh-alert-important .gh-alert-title {
+  color: #ab7df8;
+}
+
+.gh-preview .gh-alert-warning {
+  border-left-color: #9a6700;
+}
+.gh-preview .gh-alert-warning .gh-alert-title {
+  color: #9a6700;
+}
+.gh-dark .gh-alert-warning {
+  border-left-color: #d29922;
+}
+.gh-dark .gh-alert-warning .gh-alert-title {
+  color: #d29922;
+}
+
+.gh-preview .gh-alert-caution {
+  border-left-color: #cf222e;
+}
+.gh-preview .gh-alert-caution .gh-alert-title {
+  color: #cf222e;
+}
+.gh-dark .gh-alert-caution {
+  border-left-color: #f85149;
+}
+.gh-dark .gh-alert-caution .gh-alert-title {
+  color: #f85149;
+}
+
+/* Collapsible <details>/<summary> in Preview */
+.gh-preview details {
+  border: 1px solid var(--gh-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  background-color: var(--gh-code-bg);
+}
+
+.gh-preview summary {
+  cursor: pointer;
+  font-weight: 600;
+  user-select: none;
+}
+
+.gh-preview details[open] > summary {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--gh-border);
+}

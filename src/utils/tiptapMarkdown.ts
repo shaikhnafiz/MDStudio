@@ -368,8 +368,7 @@ function serializeTableNode(node: JSONContent): string {
   return [header, sep, ...body].join('\n');
 }
 
-export function serializeTiptapToMarkdown(doc: JSONContent): string {
-  const children = doc.content || [];
+function serializeBlockNodes(children: JSONContent[]): string {
   const parts: string[] = [];
 
   for (const node of children) {
@@ -411,14 +410,32 @@ export function serializeTiptapToMarkdown(doc: JSONContent): string {
         parts.push(serializeListNode(node, true));
         break;
       case 'blockquote': {
-        const inner = (node.content || [])
-          .map((p) => serializeInlineContent(p.content))
-          .join('\n');
+        const inner = serializeBlockNodes(node.content || []);
+        if (!inner.trim()) break;
         parts.push(
           inner
             .split('\n')
-            .map((l) => `> ${l}`)
+            .map((l) => (l.trim() ? `> ${l}` : '>'))
             .join('\n')
+        );
+        break;
+      }
+      case 'callout': {
+        const kind = String(node.attrs?.kind || 'NOTE').toUpperCase();
+        const inner = serializeBlockNodes(node.content || []);
+        const bodyLines = inner.trim()
+          ? inner.split('\n').map((l) => (l.trim() ? `> ${l}` : '>'))
+          : ['>'];
+        parts.push([`> [!${kind}]`, ...bodyLines].join('\n'));
+        break;
+      }
+      case 'collapsible': {
+        const title = String(node.attrs?.title || 'Click to expand').trim() || 'Click to expand';
+        const openByDefault = Boolean(node.attrs?.openByDefault);
+        const inner = serializeBlockNodes(node.content || []).trim();
+        const openTag = openByDefault ? '<details open>' : '<details>';
+        parts.push(
+          `${openTag}\n<summary>${escapeHtml(title)}</summary>\n\n${inner || 'Content goes here.'}\n\n</details>`
         );
         break;
       }
@@ -453,6 +470,10 @@ export function serializeTiptapToMarkdown(doc: JSONContent): string {
   }
 
   return parts.filter((p) => p.trim().length > 0).join('\n\n');
+}
+
+export function serializeTiptapToMarkdown(doc: JSONContent): string {
+  return serializeBlockNodes(doc.content || []);
 }
 
 function encodeAttrJson(obj: unknown): string {
@@ -673,11 +694,60 @@ export function markdownToTiptapHtml(markdown: string): string {
 
   // Protect fenced code blocks from HTML/badge rewriting
   const codeBlocks: string[] = [];
+  const customHtmlBlocks: string[] = [];
   let transformed = markdown.replace(/```[\s\S]*?```/g, (block) => {
     const token = `@@MDSTUDIO_CODE_BLOCK_${codeBlocks.length}@@`;
     codeBlocks.push(block);
     return token;
   });
+
+  const restoreCodeTokens = (text: string) =>
+    text.replace(
+      /@@MDSTUDIO_CODE_BLOCK_(\d+)@@/g,
+      (_m, idxStr) => codeBlocks[Number(idxStr)] || ''
+    );
+
+  // Convert <details><summary>...</summary>...</details> into Collapsible blocks
+  transformed = transformed.replace(
+    /<details(\s+open(?:\s*=\s*(?:"[^"]*"|'[^']*'|true))?)?\s*>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi,
+    (_full, openAttr, rawSummary, rawBody) => {
+      const titleText = String(rawSummary || 'Click to expand')
+        .replace(/<[^>]+>/g, '')
+        .trim();
+      const restoredBody = restoreCodeTokens(String(rawBody || '').trim());
+      const bodyHtml = restoredBody
+        ? (marked.parse(restoredBody, { async: false, gfm: true }) as string)
+        : '<p></p>';
+      const token = `\n\n@@MDSTUDIO_CUSTOM_BLOCK_${customHtmlBlocks.length}@@\n\n`;
+      customHtmlBlocks.push(
+        `<div data-type="collapsible" data-title="${escapeHtml(titleText || 'Click to expand')}" data-open="${openAttr ? 'true' : 'false'}">${bodyHtml}</div>`
+      );
+      return token;
+    }
+  );
+
+  // Convert GitHub Alerts (> [!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING] / [!CAUTION])
+  transformed = transformed.replace(
+    /(?:^|\n)([ \t]*>[ \t]*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\r?\n[ \t]*>.*)*)/gi,
+    (_full, alertBlock, rawKind) => {
+      const lines = String(alertBlock).split(/\r?\n/);
+      const bodyMd = lines
+        .slice(1)
+        .map((l) => l.replace(/^[ \t]*>[ \t]?/, ''))
+        .join('\n')
+        .trim();
+      const restoredBody = restoreCodeTokens(bodyMd);
+      const bodyHtml = restoredBody
+        ? (marked.parse(restoredBody, { async: false, gfm: true }) as string)
+        : '<p></p>';
+      const kind = String(rawKind || 'NOTE').toUpperCase();
+      const token = `\n\n@@MDSTUDIO_CUSTOM_BLOCK_${customHtmlBlocks.length}@@\n\n`;
+      customHtmlBlocks.push(
+        `<div data-type="github-callout" data-kind="${kind}">${bodyHtml}</div>`
+      );
+      return token;
+    }
+  );
 
   transformed = transformed.replace(
     /(?:^|\n)((?:[ \t]*[-*][ \t]+(?:<!---|<!--.*?-->)?(?:\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)|!\[[^\]]*\]\([^)]+\)|<a\b[^>]*>\s*<img\b[^>]*>\s*<\/a>|<img\b[^>]*>)[ \t]*(?:\n|$))+)/g,
@@ -838,12 +908,14 @@ export function markdownToTiptapHtml(markdown: string): string {
   flushBadgeLines();
   transformed = rebuiltLines.join('\n');
 
-  transformed = transformed.replace(
-    /@@MDSTUDIO_CODE_BLOCK_(\d+)@@/g,
-    (_m, idxStr) => codeBlocks[Number(idxStr)] || ''
-  );
+  transformed = restoreCodeTokens(transformed);
 
-  return marked.parse(transformed, { async: false, gfm: true }) as string;
+  let htmlOut = marked.parse(transformed, { async: false, gfm: true }) as string;
+  htmlOut = htmlOut.replace(
+    /(?:<p>\s*)?@@MDSTUDIO_CUSTOM_BLOCK_(\d+)@@(?:\s*<\/p>)?/g,
+    (_m, idxStr) => customHtmlBlocks[Number(idxStr)] || ''
+  );
+  return htmlOut;
 }
 
 export const INITIAL_README_MARKDOWN = `# Project Title

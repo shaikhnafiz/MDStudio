@@ -16,6 +16,8 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  ChevronRight,
+  ChevronsUpDown,
   Code,
   Code2,
   Columns2,
@@ -39,6 +41,7 @@ import {
   Image as ImageIcon,
   IndentDecrease,
   IndentIncrease,
+  Info,
   Italic,
   Link as LinkIcon,
   List,
@@ -61,6 +64,8 @@ import {
 } from 'lucide-react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { CALLOUT_META, CalloutExtension, CalloutKind } from '../editor/CalloutExtension';
+import { CollapsibleExtension } from '../editor/CollapsibleExtension';
 import { ImageGridExtension } from '../editor/ImageGridExtension';
 import { ShieldRowExtension } from '../editor/ShieldRowExtension';
 import { VideoEmbedExtension } from '../editor/VideoEmbedExtension';
@@ -79,6 +84,7 @@ import {
 } from '../utils/tiptapMarkdown';
 import { BlockHandleOverlay } from './BlockHandleOverlay';
 import { MarkdownPreview } from './MarkdownPreview';
+import { RepoStackDetectorModal } from './RepoStackDetectorModal';
 import { TableFloatingControls } from './TableFloatingControls';
 import { CustomTooltip } from './ui/CustomTooltip';
 
@@ -92,6 +98,14 @@ interface MarkTextReadmeEditorProps {
 type ViewMode = 'write' | 'code' | 'preview';
 type CodeFlavor = 'markdown' | 'html';
 
+interface SlashSubItem {
+  id: string;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+  iconCls?: string;
+  action: (editor: Editor) => void;
+}
+
 interface SlashCommandItem {
   id: string;
   group: 'BASIC BLOCKS' | 'HEADINGS' | 'LISTS' | 'MEDIA & SHIELDS';
@@ -99,6 +113,7 @@ interface SlashCommandItem {
   shortcut?: string;
   icon: React.FC<{ className?: string }>;
   action: (editor: Editor) => void;
+  subItems?: SlashSubItem[];
 }
 
 const STORAGE_MD_KEY = 'mdstudio_readme_md_v2';
@@ -128,6 +143,10 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [blockStyleMenuOpen, setBlockStyleMenuOpen] = useState(false);
   const [insertMenuOpen, setInsertMenuOpen] = useState(false);
+  const [insertAlertSubOpen, setInsertAlertSubOpen] = useState(false);
+  const [slashAlertSubOpen, setSlashAlertSubOpen] = useState(false);
+  const [slashAlertTop, setSlashAlertTop] = useState(40);
+  const [stackDetectorOpen, setStackDetectorOpen] = useState(false);
   const [tablePickerOpen, setTablePickerOpen] = useState(false);
   const [tableHover, setTableHover] = useState<{ rows: number; cols: number } | null>(null);
   const [tableRows, setTableRows] = useState(3);
@@ -224,6 +243,97 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
         shortcut: '>',
         icon: Quote,
         action: (ed) => ed.chain().focus().toggleBlockquote().run(),
+      },
+      {
+        id: 'callout',
+        group: 'BASIC BLOCKS',
+        label: 'GitHub Alert / Callout',
+        icon: Info,
+        action: (ed) =>
+          ed
+            .chain()
+            .focus()
+            .insertContent({
+              type: 'callout',
+              attrs: { kind: 'NOTE' },
+              content: [
+                {
+                  type: 'paragraph',
+                  content: [
+                    {
+                      type: 'text',
+                      text: 'Useful information that users should know.',
+                    },
+                  ],
+                },
+              ],
+            })
+            .run(),
+        subItems: (Object.keys(CALLOUT_META) as CalloutKind[]).map((k) => {
+          const kMeta = CALLOUT_META[k];
+          return {
+            id: `callout-${k.toLowerCase()}`,
+            label: kMeta.label,
+            icon: kMeta.icon,
+            iconCls: kMeta.textCls,
+            action: (ed) =>
+              ed
+                .chain()
+                .focus()
+                .insertContent({
+                  type: 'callout',
+                  attrs: { kind: k },
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [
+                        {
+                          type: 'text',
+                          text:
+                            k === 'TIP'
+                              ? 'Helpful advice for doing things better or more easily.'
+                              : k === 'IMPORTANT'
+                                ? 'Key information users need to know to achieve their goal.'
+                                : k === 'WARNING'
+                                  ? 'Urgent info that needs immediate user attention to avoid problems.'
+                                  : k === 'CAUTION'
+                                    ? 'Advises about risks or negative outcomes of certain actions.'
+                                    : 'Useful information that users should know.',
+                        },
+                      ],
+                    },
+                  ],
+                })
+                .run(),
+          };
+        }),
+      },
+      {
+        id: 'collapsible',
+        group: 'BASIC BLOCKS',
+        label: 'Collapsible Section',
+        shortcut: '<details>',
+        icon: ChevronsUpDown,
+        action: (ed) =>
+          ed
+            .chain()
+            .focus()
+            .insertContent({
+              type: 'collapsible',
+              attrs: { title: 'Click to expand', openByDefault: false },
+              content: [
+                {
+                  type: 'paragraph',
+                  content: [
+                    {
+                      type: 'text',
+                      text: 'Hidden details, setup steps, or FAQ answer...',
+                    },
+                  ],
+                },
+              ],
+            })
+            .run(),
       },
       {
         id: 'h1',
@@ -395,35 +505,25 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             .run(),
       },
       {
-        id: 'insert-shields',
+        id: 'auto-detect-stack',
         group: 'MEDIA & SHIELDS',
-        label: 'Insert Added Shields',
-        icon: Shield,
-        action: (ed) => {
-          const valid = trayItems.filter((i) => i.kind !== 'break');
-          if (valid.length === 0) return;
-          ed.chain()
-            .focus()
-            .insertContent({
-              type: 'shieldRow',
-              attrs: {
-                items: trayItems.map((i) => ({ ...i, id: createUid('sh') })),
-                align: trayAlign,
-                format: trayFormat,
-              },
-            })
-            .run();
-        },
+        label: 'Auto-Detect Repo Stack',
+        shortcut: 'Scan',
+        icon: Github,
+        action: () => setStackDetectorOpen(true),
       },
     ],
-    [trayItems, trayAlign, trayFormat]
+    []
   );
 
   const filteredSlashCommands = useMemo(() => {
     const q = slashQuery.trim().toLowerCase();
     if (!q) return slashCommands;
     return slashCommands.filter(
-      (c) => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)
+      (c) =>
+        c.label.toLowerCase().includes(q) ||
+        c.group.toLowerCase().includes(q) ||
+        c.subItems?.some((sub) => sub.label.toLowerCase().includes(q))
     );
   }, [slashCommands, slashQuery]);
 
@@ -450,6 +550,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             ? 'Heading...'
             : 'Write naturally, or type "/" for commands...',
       }),
+      CalloutExtension,
+      CollapsibleExtension,
       ImageGridExtension,
       VideoEmbedExtension,
       ShieldRowExtension,
@@ -510,12 +612,20 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       if (slashRange) {
         editor.chain().focus().deleteRange(slashRange).run();
       }
-      cmd.action(editor);
+      const q = slashQuery.trim().toLowerCase();
+      const matchedSub =
+        q && cmd.subItems?.find((s) => s.label.toLowerCase().includes(q));
+      if (matchedSub) {
+        matchedSub.action(editor);
+      } else {
+        cmd.action(editor);
+      }
+      setSlashAlertSubOpen(false);
       setSlashOpen(false);
       setSlashRange(null);
       setSlashQuery('');
     },
-    [editor, slashRange]
+    [editor, slashRange, slashQuery]
   );
 
   useEffect(() => {
@@ -768,6 +878,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
         !insertMenuRef.current.contains(e.target as Node)
       ) {
         setInsertMenuOpen(false);
+        setInsertAlertSubOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -1346,7 +1457,12 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           <div ref={insertMenuRef} className="relative">
             <button
               type="button"
-              onClick={() => setInsertMenuOpen((o) => !o)}
+              onClick={() => {
+                setInsertMenuOpen((o) => {
+                  if (o) setInsertAlertSubOpen(false);
+                  return !o;
+                });
+              }}
               className={`squircle-sm flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold transition ${
                 insertMenuOpen
                   ? 'bg-[#DCFCE7] text-[#065F46]'
@@ -1498,6 +1614,103 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                   <Film className="h-3.5 w-3.5 text-[#059669]" />
                   <span>Video / Demo Embed</span>
                 </button>
+                <div
+                  className="relative"
+                  onMouseEnter={() => setInsertAlertSubOpen(true)}
+                  onMouseLeave={() => setInsertAlertSubOpen(false)}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setInsertAlertSubOpen((v) => !v)}
+                    className="squircle-sm flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Info className="h-3.5 w-3.5 text-[#059669]" />
+                      <span>GitHub Alert / Callout</span>
+                    </span>
+                    <ChevronRight className="h-3.5 w-3.5 text-[#648071]" />
+                  </button>
+
+                  {insertAlertSubOpen && (
+                    <div className="squircle absolute left-full top-0 z-50 ml-1 w-40 border border-[#CFE4D8] bg-white p-1 shadow-[0_14px_34px_-8px_rgba(6,78,59,0.2)]">
+                      {(Object.keys(CALLOUT_META) as CalloutKind[]).map((k) => {
+                        const kMeta = CALLOUT_META[k];
+                        const KIcon = kMeta.icon;
+                        return (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => {
+                              editor
+                                .chain()
+                                .focus()
+                                .insertContent({
+                                  type: 'callout',
+                                  attrs: { kind: k },
+                                  content: [
+                                    {
+                                      type: 'paragraph',
+                                      content: [
+                                        {
+                                          type: 'text',
+                                          text:
+                                            k === 'TIP'
+                                              ? 'Helpful advice for doing things better or more easily.'
+                                              : k === 'IMPORTANT'
+                                                ? 'Key information users need to know to achieve their goal.'
+                                                : k === 'WARNING'
+                                                  ? 'Urgent info that needs immediate user attention to avoid problems.'
+                                                  : k === 'CAUTION'
+                                                    ? 'Advises about risks or negative outcomes of certain actions.'
+                                                    : 'Useful information that users should know.',
+                                        },
+                                      ],
+                                    },
+                                  ],
+                                })
+                                .run();
+                              setInsertAlertSubOpen(false);
+                              setInsertMenuOpen(false);
+                            }}
+                            className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                          >
+                            <KIcon className={`h-3.5 w-3.5 ${kMeta.textCls}`} />
+                            <span>{kMeta.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    editor
+                      .chain()
+                      .focus()
+                      .insertContent({
+                        type: 'collapsible',
+                        attrs: { title: 'Click to expand', openByDefault: false },
+                        content: [
+                          {
+                            type: 'paragraph',
+                            content: [
+                              {
+                                type: 'text',
+                                text: 'Hidden details, setup steps, or FAQ answer...',
+                              },
+                            ],
+                          },
+                        ],
+                      })
+                      .run();
+                    setInsertMenuOpen(false);
+                  }}
+                  className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                >
+                  <ChevronsUpDown className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>Collapsible (&lt;details&gt;)</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -1536,6 +1749,18 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
               </div>
             )}
           </div>
+
+          {/* 1-Click Auto-Detect Repo Stack */}
+          <CustomTooltip label="Auto-Detect Repo Stack Badges" position="bottom">
+            <button
+              type="button"
+              onClick={() => setStackDetectorOpen(true)}
+              className="squircle-sm flex items-center gap-1.5 border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1.5 text-xs font-semibold text-[#065F46] transition hover:border-[#059669] hover:bg-[#DCFCE7]"
+            >
+              <Github className="h-3.5 w-3.5 text-[#059669]" />
+              <span>Auto Stack</span>
+            </button>
+          </CustomTooltip>
 
           {/* Custom Row × Col Table Picker */}
           <div ref={tableMenuRef} className="relative">
@@ -1717,53 +1942,145 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       )}
 
       {/* FLOATING SLASH COMMAND MENU */}
-      {viewMode === 'write' && slashOpen && filteredSlashCommands.length > 0 && (
-        <div
-          style={{ top: slashPos.top, left: slashPos.left }}
-          className="absolute z-40 w-76 overflow-hidden rounded-xl border border-[#CFE4D8] bg-white shadow-[0_16px_40px_-10px_rgba(6,78,59,0.2)]"
-        >
-          <div className="border-b border-[#E6F4EC] bg-[#F8FCFA] px-3.5 py-2 text-xs font-semibold text-[#527362]">
-            {slashQuery ? `Filter: "${slashQuery}"` : 'Search keyword or select...'}
-          </div>
-          <div className="max-h-76 overflow-y-auto p-1.5">
-            {Object.entries(groupedSlash).map(([groupName, groupItems]) => (
-              <div key={groupName} className="mb-1.5 last:mb-0">
-                <div className="px-2.5 py-1 text-[11px] font-bold tracking-wider text-[#527362]">
-                  {groupName}
+      {viewMode === 'write' && slashOpen && filteredSlashCommands.length > 0 && (() => {
+        const calloutCmd = filteredSlashCommands.find(
+          (c) => c.id === 'callout' && c.subItems && c.subItems.length > 0
+        );
+        const calloutActive =
+          calloutCmd &&
+          filteredSlashCommands.findIndex((c) => c.id === 'callout') === slashIndex;
+        const showSlashSub =
+          Boolean(calloutCmd) &&
+          (slashAlertSubOpen ||
+            (Boolean(calloutActive) &&
+              slashQuery.trim().length > 0 &&
+              Boolean(
+                calloutCmd?.subItems?.some((s) =>
+                  s.label.toLowerCase().includes(slashQuery.trim().toLowerCase())
+                )
+              )));
+
+        return (
+          <div
+            data-slash-menu="true"
+            onMouseLeave={() => setSlashAlertSubOpen(false)}
+            style={{ top: slashPos.top, left: slashPos.left }}
+            className="absolute z-40 w-76 rounded-xl border border-[#CFE4D8] bg-white shadow-[0_16px_40px_-10px_rgba(6,78,59,0.2)]"
+          >
+            <div className="rounded-t-xl border-b border-[#E6F4EC] bg-[#F8FCFA] px-3.5 py-2 text-xs font-semibold text-[#527362]">
+              {slashQuery ? `Filter: "${slashQuery}"` : 'Search keyword or select...'}
+            </div>
+            <div className="max-h-76 overflow-y-auto p-1.5">
+              {Object.entries(groupedSlash).map(([groupName, groupItems]) => (
+                <div key={groupName} className="mb-1.5 last:mb-0">
+                  <div className="px-2.5 py-1 text-[11px] font-bold tracking-wider text-[#527362]">
+                    {groupName}
+                  </div>
+                  {groupItems.map((cmd) => {
+                    const globalIdx = filteredSlashCommands.findIndex((c) => c.id === cmd.id);
+                    const Icon = cmd.icon;
+                    const active = globalIdx === slashIndex;
+                    if (cmd.subItems && cmd.subItems.length > 0) {
+                      return (
+                        <button
+                          key={cmd.id}
+                          type="button"
+                          onMouseEnter={(e) => {
+                            const menuEl = e.currentTarget.closest('[data-slash-menu="true"]');
+                            if (menuEl) {
+                              const mRect = menuEl.getBoundingClientRect();
+                              const bRect = e.currentTarget.getBoundingClientRect();
+                              setSlashAlertTop(Math.max(0, bRect.top - mRect.top));
+                            }
+                            setSlashAlertSubOpen(true);
+                          }}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            const menuEl = e.currentTarget.closest('[data-slash-menu="true"]');
+                            if (menuEl) {
+                              const mRect = menuEl.getBoundingClientRect();
+                              const bRect = e.currentTarget.getBoundingClientRect();
+                              setSlashAlertTop(Math.max(0, bRect.top - mRect.top));
+                            }
+                            setSlashAlertSubOpen((v) => !v);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition ${
+                            active || showSlashSub
+                              ? 'bg-[#DCFCE7] font-semibold text-[#065F46]'
+                              : 'text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Icon className="h-4 w-4 text-[#059669]" />
+                            <span className="font-medium">{cmd.label}</span>
+                          </span>
+                          <ChevronRight className="h-4 w-4 text-[#648071]" />
+                        </button>
+                      );
+                    }
+                    return (
+                      <button
+                        key={cmd.id}
+                        type="button"
+                        onMouseEnter={() => setSlashAlertSubOpen(false)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          executeSlashCommand(cmd);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition ${
+                          active
+                            ? 'bg-[#DCFCE7] font-semibold text-[#065F46]'
+                            : 'text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon className="h-4 w-4 text-[#059669]" />
+                          <span className="font-medium">{cmd.label}</span>
+                        </span>
+                        {cmd.shortcut && (
+                          <span className="text-xs text-[#648071]">{cmd.shortcut}</span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
-                {groupItems.map((cmd) => {
-                  const globalIdx = filteredSlashCommands.findIndex((c) => c.id === cmd.id);
-                  const Icon = cmd.icon;
-                  const active = globalIdx === slashIndex;
+              ))}
+            </div>
+
+            {showSlashSub && calloutCmd?.subItems && (
+              <div
+                style={{ top: slashAlertTop }}
+                className="squircle absolute left-full z-50 ml-1.5 w-44 border border-[#CFE4D8] bg-white p-1.5 shadow-[0_14px_34px_-8px_rgba(6,78,59,0.22)]"
+              >
+                {calloutCmd.subItems.map((sub) => {
+                  const SubIcon = sub.icon;
                   return (
                     <button
-                      key={cmd.id}
+                      key={sub.id}
                       type="button"
                       onMouseDown={(e) => {
                         e.preventDefault();
-                        executeSlashCommand(cmd);
+                        if (slashRange) {
+                          editor.chain().focus().deleteRange(slashRange).run();
+                        }
+                        sub.action(editor);
+                        setSlashAlertSubOpen(false);
+                        setSlashOpen(false);
+                        setSlashRange(null);
+                        setSlashQuery('');
                       }}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition ${
-                        active
-                          ? 'bg-[#DCFCE7] font-semibold text-[#065F46]'
-                          : 'text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
-                      }`}
+                      className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
                     >
-                      <span className="flex items-center gap-2.5">
-                        <Icon className="h-4 w-4 text-[#059669]" />
-                        <span className="font-medium">{cmd.label}</span>
-                      </span>
-                      {cmd.shortcut && (
-                        <span className="text-xs text-[#648071]">{cmd.shortcut}</span>
-                      )}
+                      <SubIcon className={`h-3.5 w-3.5 ${sub.iconCls || 'text-[#059669]'}`} />
+                      <span>{sub.label}</span>
                     </button>
                   );
                 })}
               </div>
-            ))}
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* CODE MODE */}
       {viewMode === 'code' && (
@@ -1887,6 +2204,27 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
         </div>
         <span>Saved locally</span>
       </div>
+
+      {/* Auto-Detect Repo Stack Modal */}
+      <RepoStackDetectorModal
+        open={stackDetectorOpen}
+        onClose={() => setStackDetectorOpen(false)}
+        onInsertBadges={(badges) => {
+          if (!editor || badges.length === 0) return;
+          editor
+            .chain()
+            .focus()
+            .insertContent({
+              type: 'shieldRow',
+              attrs: {
+                items: badges.map((b) => ({ ...b, id: createUid('sh') })),
+                align: trayAlign,
+                format: trayFormat,
+              },
+            })
+            .run();
+        }}
+      />
 
       {/* Commit & Push README to Connected GitHub Repo Modal */}
       {pushModalOpen && gh.selectedRepo && (

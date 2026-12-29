@@ -5,6 +5,8 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronRight,
+  ChevronsUpDown,
   Code,
   Copy,
   GripVertical,
@@ -12,12 +14,14 @@ import {
   Heading2,
   Heading3,
   Heading4,
+  Info,
   List,
   ListOrdered,
   Quote,
   Trash2,
   Type,
 } from 'lucide-react';
+import { CALLOUT_META, CalloutKind } from '../editor/CalloutExtension';
 
 interface BlockHandleOverlayProps {
   editor: Editor;
@@ -42,6 +46,8 @@ type ConvertibleType =
   | 'bulletList'
   | 'orderedList'
   | 'blockquote'
+  | 'callout'
+  | 'collapsible'
   | 'codeBlock';
 
 const CONVERTIBLE_TYPES = new Set([
@@ -50,6 +56,8 @@ const CONVERTIBLE_TYPES = new Set([
   'bulletList',
   'orderedList',
   'blockquote',
+  'callout',
+  'collapsible',
   'codeBlock',
 ]);
 
@@ -66,6 +74,8 @@ const CONVERT_OPTIONS: {
   { id: 'bulletList', label: 'Bullet List', icon: List },
   { id: 'orderedList', label: 'Numbered List', icon: ListOrdered },
   { id: 'blockquote', label: 'Blockquote', icon: Quote },
+  { id: 'callout', label: 'GitHub Alert', icon: Info },
+  { id: 'collapsible', label: 'Collapsible', icon: ChevronsUpDown },
   { id: 'codeBlock', label: 'Code Block', icon: Code },
 ];
 
@@ -86,6 +96,10 @@ function getBlockActiveConvertId(node: PMNode): ConvertibleType | null {
       return 'orderedList';
     case 'blockquote':
       return 'blockquote';
+    case 'callout':
+      return 'callout';
+    case 'collapsible':
+      return 'collapsible';
     case 'codeBlock':
       return 'codeBlock';
     default:
@@ -105,6 +119,10 @@ function getBlockLabel(node: PMNode): string {
       return 'Numbered List';
     case 'blockquote':
       return 'Blockquote';
+    case 'callout':
+      return `Alert (${String(node.attrs?.kind || 'NOTE')})`;
+    case 'collapsible':
+      return 'Collapsible';
     case 'codeBlock':
       return 'Code Block';
     case 'table':
@@ -130,6 +148,7 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
   const [activeIdx, setActiveIdx] = useState<number>(0);
   const [totalBlocks, setTotalBlocks] = useState<number>(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [alertSubOpen, setAlertSubOpen] = useState(false);
   const [dropIndicator, setDropIndicator] = useState<{
     y: number;
     targetPos: number;
@@ -318,7 +337,7 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
     };
   }, [containerRef, editor, readTopBlocks]);
 
-  const handleConvertBlock = (target: ConvertibleType) => {
+  const handleConvertBlock = (target: ConvertibleType, alertKind?: CalloutKind) => {
     if (!activeBlock) return;
     const { pos } = activeBlock;
     const { schema } = editor.state;
@@ -326,8 +345,20 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
     if (!currentNode) return;
 
     const currentId = getBlockActiveConvertId(currentNode);
-    if (currentId === target) {
+    if (currentId === target && !(target === 'callout' && alertKind)) {
       setMenuOpen(false);
+      setAlertSubOpen(false);
+      return;
+    }
+
+    if (currentNode.type.name === 'callout' && target === 'callout' && alertKind) {
+      const tr = editor.state.tr.setNodeMarkup(pos, undefined, {
+        ...currentNode.attrs,
+        kind: alertKind,
+      });
+      editor.view.dispatch(tr);
+      setMenuOpen(false);
+      setAlertSubOpen(false);
       return;
     }
 
@@ -353,7 +384,11 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
         });
         return list.length > 0 ? list : [schema.nodes.paragraph.create().content];
       }
-      if (src.type.name === 'blockquote') {
+      if (
+        src.type.name === 'blockquote' ||
+        src.type.name === 'callout' ||
+        src.type.name === 'collapsible'
+      ) {
         const list: typeof src.content[] = [];
         src.forEach((child) => {
           if (child.isTextblock) {
@@ -393,7 +428,11 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
         const lines: string[] = [];
         currentNode.forEach((li) => lines.push(li.textContent));
         codeText = lines.join('\n');
-      } else if (currentNode.type.name === 'blockquote') {
+      } else if (
+        currentNode.type.name === 'blockquote' ||
+        currentNode.type.name === 'callout' ||
+        currentNode.type.name === 'collapsible'
+      ) {
         const lines: string[] = [];
         currentNode.forEach((child) => lines.push(child.textContent));
         codeText = lines.join('\n');
@@ -446,6 +485,25 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
         schema.nodes.paragraph.create(null, frag)
       );
       replacements = [schema.nodes.blockquote.create(null, paras)];
+    } else if (target === 'callout' && schema.nodes.callout) {
+      const frags = extractInlineFragments(currentNode);
+      const paras = frags.map((frag) =>
+        schema.nodes.paragraph.create(null, frag)
+      );
+      replacements = [
+        schema.nodes.callout.create({ kind: alertKind || 'NOTE' }, paras),
+      ];
+    } else if (target === 'collapsible' && schema.nodes.collapsible) {
+      const frags = extractInlineFragments(currentNode);
+      const paras = frags.map((frag) =>
+        schema.nodes.paragraph.create(null, frag)
+      );
+      replacements = [
+        schema.nodes.collapsible.create(
+          { title: 'Click to expand', openByDefault: false },
+          paras
+        ),
+      ];
     }
 
     if (replacements.length > 0) {
@@ -459,6 +517,7 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
     }
 
     setMenuOpen(false);
+    setAlertSubOpen(false);
     requestAnimationFrame(() => {
       const updated = readTopBlocks();
       if (updated[activeIdx]) {
@@ -491,6 +550,7 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
     }
     editor.view.dispatch(tr);
     setMenuOpen(false);
+    setAlertSubOpen(false);
     requestAnimationFrame(() => {
       const updated = readTopBlocks();
       if (updated[targetIdx]) {
@@ -572,7 +632,10 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
             aria-label="Drag to reorder or click to convert section"
             onClick={(e) => {
               e.stopPropagation();
-              setMenuOpen((o) => !o);
+              setMenuOpen((o) => {
+                if (o) setAlertSubOpen(false);
+                return !o;
+              });
             }}
             onDragStart={(e) => {
               setMenuOpen(false);
@@ -612,15 +675,92 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
                 {getBlockLabel(activeBlock.node)}
               </div>
 
+              {activeBlock.node.type.name === 'callout' && (
+                <div className="border-b border-[#E6F4EC] py-1">
+                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#84A393]">
+                    Alert Type
+                  </div>
+                  <div className="space-y-0.5">
+                    {(Object.keys(CALLOUT_META) as CalloutKind[]).map((k) => {
+                      const kMeta = CALLOUT_META[k];
+                      const KIcon = kMeta.icon;
+                      const isCurrent =
+                        String(activeBlock.node.attrs?.kind || 'NOTE').toUpperCase() === k;
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => handleConvertBlock('callout', k)}
+                          className={`squircle-sm flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                            isCurrent
+                              ? 'bg-[#DCFCE7] font-semibold text-[#065F46]'
+                              : 'text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <KIcon className={`h-3.5 w-3.5 ${kMeta.textCls}`} />
+                            <span>{kMeta.label}</span>
+                          </span>
+                          {isCurrent && <Check className="h-3.5 w-3.5 text-[#059669]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {isConvertible && (
                 <div className="border-b border-[#E6F4EC] py-1">
                   <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#84A393]">
                     Convert To
                   </div>
-                  <div className="max-h-56 space-y-0.5 overflow-y-auto">
+                  <div className="space-y-0.5">
                     {CONVERT_OPTIONS.map((opt) => {
                       const Icon = opt.icon;
                       const isCurrent = currentConvertId === opt.id;
+                      if (opt.id === 'callout') {
+                        if (activeBlock.node.type.name === 'callout') return null;
+                        return (
+                          <div
+                            key={opt.id}
+                            className="relative"
+                            onMouseEnter={() => setAlertSubOpen(true)}
+                            onMouseLeave={() => setAlertSubOpen(false)}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setAlertSubOpen((v) => !v)}
+                              className="squircle-sm flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                            >
+                              <span className="flex items-center gap-2">
+                                <Icon className="h-3.5 w-3.5 text-[#059669]" />
+                                <span>{opt.label}</span>
+                              </span>
+                              <ChevronRight className="h-3.5 w-3.5 text-[#648071]" />
+                            </button>
+
+                            {alertSubOpen && (
+                              <div className="squircle absolute left-full top-0 z-50 ml-1 w-40 border border-[#CFE4D8] bg-white p-1 shadow-[0_14px_34px_-8px_rgba(6,78,59,0.2)]">
+                                {(Object.keys(CALLOUT_META) as CalloutKind[]).map((k) => {
+                                  const kMeta = CALLOUT_META[k];
+                                  const KIcon = kMeta.icon;
+                                  return (
+                                    <button
+                                      key={k}
+                                      type="button"
+                                      onClick={() => handleConvertBlock('callout', k)}
+                                      className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                                    >
+                                      <KIcon className={`h-3.5 w-3.5 ${kMeta.textCls}`} />
+                                      <span>{kMeta.label}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
                       return (
                         <button
                           key={opt.id}
