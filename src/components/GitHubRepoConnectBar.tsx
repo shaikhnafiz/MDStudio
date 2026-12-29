@@ -248,6 +248,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
           {/* Image count pill + refresh */}
           {gh.selectedRepo && (
             <CustomTooltip
+              position="bottom"
               label={
                 gh.loadingTree
                   ? 'Scanning repo images...'
@@ -261,7 +262,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
                     refreshRepoTree(gh.selectedRepo, gh.selectedBranch, gh.token);
                   }
                 }}
-                className="squircle-sm inline-flex items-center gap-1.5 border border-[#CFE4D8] bg-[#F2FBF6] px-3 py-2 text-sm font-semibold text-[#065F46] transition hover:border-[#10B981] hover:bg-[#DCFCE7]"
+                className="squircle-sm inline-flex items-center gap-1.5 border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm font-semibold text-[#065F46] transition hover:border-[#10B981] hover:bg-[#DCFCE7]"
               >
                 <RefreshCw
                   className={`h-4 w-4 text-[#059669] ${
@@ -274,11 +275,11 @@ export const GitHubRepoConnectBar: React.FC = () => {
           )}
 
           {/* Disconnect */}
-          <CustomTooltip label="Disconnect GitHub">
+          <CustomTooltip position="bottom" label="Disconnect GitHub">
             <button
               type="button"
               onClick={disconnectGitHub}
-              className="squircle-sm inline-flex items-center gap-1 border border-[#CFE4D8] bg-white p-2 text-sm font-medium text-[#527362] transition hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+              className="squircle-sm inline-flex items-center gap-1 border border-[#E2E8F0] bg-white p-2 text-sm font-medium text-[#527362] transition hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
             >
               <LogOut className="h-4 w-4" />
             </button>

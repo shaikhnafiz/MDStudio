@@ -788,56 +788,48 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
         }
       }}
     >
-      {/* Top Studio Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-[#DCEBE2] bg-[#F4FAF6] px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="squircle-sm inline-flex items-center gap-1 bg-[#E6F4EC] p-1">
-            <button
-              type="button"
-              onClick={() => handleSwitchMode('write')}
-              className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold transition ${
-                viewMode === 'write'
-                  ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
-                  : 'text-[#3F5B4D] hover:bg-white/60 hover:text-[#064E3B]'
-              }`}
-            >
-              <PenLine className="h-4 w-4 text-[#059669]" />
-              Write
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchMode('code')}
-              className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold transition ${
-                viewMode === 'code'
-                  ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
-                  : 'text-[#3F5B4D] hover:bg-white/60 hover:text-[#064E3B]'
-              }`}
-            >
-              <Code2 className="h-4 w-4 text-[#059669]" />
-              Code
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchMode('preview')}
-              className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold transition ${
-                viewMode === 'preview'
-                  ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
-                  : 'text-[#3F5B4D] hover:bg-white/60 hover:text-[#064E3B]'
-              }`}
-            >
-              <Eye className="h-4 w-4 text-[#059669]" />
-              Preview
-            </button>
-          </div>
-
-          {uploadedFileName && (
-            <span className="squircle-sm bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#065F46]">
-              {uploadedFileName}
-            </span>
-          )}
+      {/* Top Studio Bar (Fixed-position, substantial, non-jumping actions) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+        <div className="squircle-sm inline-flex shrink-0 items-center gap-1 bg-[#E2E8F0]/70 p-1">
+          <button
+            type="button"
+            onClick={() => handleSwitchMode('write')}
+            className={`squircle-sm flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-colors ${
+              viewMode === 'write'
+                ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
+                : 'text-[#475569] hover:bg-white/60 hover:text-[#064E3B]'
+            }`}
+          >
+            <PenLine className="h-4 w-4 text-[#059669]" />
+            Write
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchMode('code')}
+            className={`squircle-sm flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-colors ${
+              viewMode === 'code'
+                ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
+                : 'text-[#475569] hover:bg-white/60 hover:text-[#064E3B]'
+            }`}
+          >
+            <Code2 className="h-4 w-4 text-[#059669]" />
+            Code
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchMode('preview')}
+            className={`squircle-sm flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-colors ${
+              viewMode === 'preview'
+                ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
+                : 'text-[#475569] hover:bg-white/60 hover:text-[#064E3B]'
+            }`}
+          >
+            <Eye className="h-4 w-4 text-[#059669]" />
+            Preview
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <input
             ref={fileInputRef}
             type="file"
@@ -852,7 +844,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="squircle-sm flex items-center gap-1.5 border border-[#CFE4D8] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F1F18] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B] active:scale-[0.98]"
+            className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-2xs transition-colors hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
           >
             <FileUp className="h-4 w-4 text-[#059669]" />
             Upload .md
@@ -861,12 +853,12 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           <button
             type="button"
             onClick={handleCopy}
-            className="squircle-sm flex items-center gap-1.5 border border-[#CFE4D8] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F1F18] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B] active:scale-[0.98]"
+            className="squircle-sm inline-flex min-h-[42px] min-w-[96px] shrink-0 items-center justify-center gap-2 border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-2xs transition-colors hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
           >
             {copied ? (
               <Check className="h-4 w-4 text-[#65A30D]" />
             ) : (
-              <Copy className="h-4 w-4 text-[#3F5B4D]" />
+              <Copy className="h-4 w-4 text-[#475569]" />
             )}
             {copied ? 'Copied' : 'Copy'}
           </button>
@@ -874,7 +866,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           <button
             type="button"
             onClick={handleDownload}
-            className="squircle-sm flex items-center gap-1.5 bg-[#65A30D] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#4D7C0F] active:scale-[0.98]"
+            className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 bg-[#65A30D] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#4D7C0F]"
           >
             <Download className="h-4 w-4" />
             Download README.md
@@ -884,7 +876,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={handleOpenPushModal}
-              className="squircle-sm flex items-center gap-1.5 bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#047857] active:scale-[0.98]"
+              className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#047857]"
             >
               <Github className="h-4 w-4 text-[#A3E635]" />
               Push to GitHub
@@ -928,28 +920,34 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       )}
 
       {/* GitHub-Style README File Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6F4EC] bg-white px-4 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white px-4 py-2.5 text-xs">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="squircle-sm inline-flex items-center gap-1.5 border border-[#CFE4D8] bg-[#F2FBF6] px-3 py-1 font-semibold text-[#064E3B]">
+          <span className="squircle-sm inline-flex items-center gap-1.5 border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 font-semibold text-[#064E3B]">
             <BookOpen className="h-3.5 w-3.5 text-[#059669]" />
             <span className="font-code">{gh.repoReadme?.path || 'README.md'}</span>
           </span>
 
+          {uploadedFileName && (
+            <span className="squircle-sm bg-[#DCFCE7] px-2.5 py-1 text-xs font-semibold text-[#065F46]">
+              {uploadedFileName}
+            </span>
+          )}
+
           {gh.selectedRepo ? (
-            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#2E5240]">
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#334155]">
               {gh.selectedRepo.private ? (
                 <Lock className="h-3.5 w-3.5 text-[#059669]" />
               ) : (
                 <Globe className="h-3.5 w-3.5 text-[#65A30D]" />
               )}
               <span>{gh.selectedRepo.full_name}</span>
-              <span className="inline-flex items-center gap-1 rounded bg-[#E6F4EC] px-2 py-0.5 font-code text-xs text-[#065F46]">
+              <span className="inline-flex items-center gap-1 rounded bg-[#F1F5F9] px-2 py-0.5 font-code text-xs text-[#334155]">
                 <GitBranch className="h-3 w-3" />
                 {gh.selectedBranch}
               </span>
             </span>
           ) : (
-            <span className="text-xs font-medium text-[#527362]">
+            <span className="text-xs font-medium text-[#64748B]">
               GitHub README Document Canvas
             </span>
           )}

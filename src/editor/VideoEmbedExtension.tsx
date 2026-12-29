@@ -5,7 +5,7 @@ import {
   AlignCenter,
   AlignLeft,
   Film,
-  FolderGit2,
+  Images,
   Info,
   Play,
   Repeat,
@@ -115,7 +115,7 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
   };
 
   const inputCls =
-    'squircle-sm w-full border border-[#CFE4D8] bg-[#F8FCFA] px-3.5 py-2.5 text-[15px] text-[#0F1F18] placeholder:text-[#84A393] transition focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20';
+    'squircle-sm h-11 w-full border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 text-[15px] text-[#0F1F18] placeholder:text-[#64748B] transition focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20';
 
   return (
     <NodeViewWrapper
@@ -317,7 +317,7 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
 
         {/* Primary URL Inputs (Cursor-Safe) */}
         <div className="space-y-2.5">
-          <div className="flex items-center gap-2">
+          <div className="flex items-stretch gap-2">
             <CursorSafeInput
               value={url}
               transformOnPasteOrBlur={extractCleanMediaUrl}
@@ -337,10 +337,10 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setPickerOpen(true)}
-                  className="squircle-sm inline-flex shrink-0 items-center gap-1.5 border border-[#CFE4D8] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#065F46] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
+                  className="squircle-sm inline-flex h-11 shrink-0 items-center gap-1.5 border border-[#CBD5E1] bg-white px-3.5 text-sm font-semibold text-[#065F46] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
                 >
-                  <FolderGit2 className="h-4 w-4 text-[#059669]" />
-                  Pick from Repo
+                  <Images className="h-4 w-4 text-[#059669]" />
+                  Repo
                 </button>
               </CustomTooltip>
             )}

@@ -4,9 +4,9 @@ import { NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/r
 import {
   Columns2,
   Columns3,
-  FolderGit2,
   Grid2x2,
   Image as ImageIcon,
+  Images,
   Info,
   Square,
   Trash2,
@@ -16,7 +16,7 @@ import {
 import { RepoImagePickerModal } from '../components/RepoImagePickerModal';
 import { CursorSafeInput } from '../components/ui/CursorSafeInput';
 import { CustomTooltip } from '../components/ui/CustomTooltip';
-import { ImageGridLayout, ImageGridMode, ImageSlot } from '../types/studio';
+import { ImageGridLayout, ImageSlot } from '../types/studio';
 import {
   createEmptyImageSlot,
   IMAGE_PLACEHOLDER_TEXT,
@@ -40,7 +40,6 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
   selected,
 }) => {
   const layout = (node.attrs.layout as ImageGridLayout) || '2-col';
-  const mode = (node.attrs.mode as ImageGridMode) || 'html-table';
   const width = (node.attrs.width as string) || '100%';
   const showCaptions = node.attrs.showCaptions !== false;
   const slots = (node.attrs.slots as ImageSlot[]) || [
@@ -95,7 +94,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
   };
 
   const slotInputCls =
-    'squircle-sm w-full border border-[#CFE4D8] bg-[#F8FCFA] px-3.5 py-2.5 text-[15px] text-[#0F1F18] placeholder:text-[#84A393] transition focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20';
+    'squircle-sm h-11 w-full border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 text-[15px] text-[#0F1F18] placeholder:text-[#64748B] transition focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20';
 
   return (
     <NodeViewWrapper
@@ -104,12 +103,12 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
       className={`squircle my-6 border p-5 transition ${
         selected
           ? 'border-[#10B981] bg-white shadow-sm'
-          : 'border-[#D5E9DD] bg-[#F4FAF6]/80'
+          : 'border-[#E2E8F0] bg-[#F8FAFC]/80'
       }`}
     >
-      {/* Spacious Grid Toolbar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#DCEBE2] pb-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Single-Line Spacious Grid Toolbar */}
+      <div className="mb-4 flex flex-nowrap items-center justify-between gap-2 overflow-x-auto border-b border-[#E2E8F0] pb-3">
+        <div className="flex shrink-0 items-center gap-1.5">
           {(
             [
               { id: '1-col', label: '1 Image', tip: '1 Full Image', icon: Square },
@@ -124,10 +123,10 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleLayoutChange(opt.id)}
-                  className={`squircle-sm flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition ${
+                  className={`squircle-sm flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition ${
                     layout === opt.id
                       ? 'bg-[#064E3B] text-white'
-                      : 'bg-white text-[#2E5240] ring-1 ring-[#CFE4D8] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                      : 'bg-white text-[#334155] ring-1 ring-[#E2E8F0] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -138,70 +137,50 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {mode === 'html-table' && (
-            <div className="squircle-sm flex items-center gap-0.5 bg-white p-1 ring-1 ring-[#CFE4D8]">
-              {(['100%', '85%', '70%', '50%'] as const).map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  onClick={() => updateAttributes({ width: w })}
-                  className={`squircle-sm px-2.5 py-1 text-xs font-semibold transition ${
-                    width === w
-                      ? 'bg-[#DCFCE7] text-[#065F46]'
-                      : 'text-[#3F5B4D] hover:bg-[#ECFDF5]'
-                  }`}
-                >
-                  {w}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="squircle-sm inline-flex items-center bg-[#E6F4EC] p-1 text-xs font-semibold">
-            <CustomTooltip label="Clean HTML table with placeholder box & comments">
+        <div className="flex shrink-0 items-center gap-2.5">
+          <div className="squircle-sm flex shrink-0 items-center gap-0.5 bg-white p-1 ring-1 ring-[#E2E8F0]">
+            {(['100%', '85%', '70%', '50%'] as const).map((w) => (
               <button
+                key={w}
                 type="button"
-                onClick={() => updateAttributes({ mode: 'html-table' })}
-                className={`squircle-sm px-3 py-1 transition ${
-                  mode === 'html-table'
-                    ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/20'
-                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
+                onClick={() => updateAttributes({ width: w })}
+                className={`squircle-sm px-2 py-1 text-xs font-semibold transition ${
+                  width === w
+                    ? 'bg-[#DCFCE7] text-[#065F46]'
+                    : 'text-[#475569] hover:bg-[#ECFDF5]'
                 }`}
               >
-                HTML
+                {w}
               </button>
-            </CustomTooltip>
-            <CustomTooltip label="Markdown table with DROP_IMAGE_1 markers for direct drag-drop on GitHub">
-              <button
-                type="button"
-                onClick={() => updateAttributes({ mode: 'markdown-table' })}
-                className={`squircle-sm px-3 py-1 transition ${
-                  mode === 'markdown-table'
-                    ? 'bg-white text-[#047857] shadow-xs ring-1 ring-[#10B981]/20'
-                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
-                }`}
-              >
-                MD Drop
-              </button>
-            </CustomTooltip>
+            ))}
           </div>
 
-          <label className="flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-[#2E5240]">
-            <input
-              type="checkbox"
-              checked={showCaptions}
-              onChange={(e) => updateAttributes({ showCaptions: e.target.checked })}
-              className="h-4 w-4 accent-[#059669]"
-            />
-            Captions
-          </label>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showCaptions}
+            onClick={() => updateAttributes({ showCaptions: !showCaptions })}
+            className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-[#334155] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+          >
+            <span
+              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                showCaptions ? 'bg-[#059669]' : 'bg-[#CBD5E1]'
+              }`}
+            >
+              <span
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                  showCaptions ? 'translate-x-4.5' : 'translate-x-1'
+                }`}
+              />
+            </span>
+            <span>Captions</span>
+          </button>
 
           <CustomTooltip label="Remove Image Grid">
             <button
               type="button"
               onClick={deleteNode}
-              className="squircle-sm p-1.5 text-[#DC2626] hover:bg-[#FEF2F2]"
+              className="squircle-sm shrink-0 p-1.5 text-[#DC2626] hover:bg-[#FEF2F2]"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -318,8 +297,8 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                 )}
               </div>
 
-              {/* Cursor-Safe URL Input + Repo Image Picker */}
-              <div className="flex items-center gap-2">
+              {/* Cursor-Safe URL Input + Matching-Height Repo Image Picker */}
+              <div className="flex items-stretch gap-2">
                 <div className="relative flex-1">
                   <CursorSafeInput
                     value={slot.src}
@@ -332,11 +311,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                       });
                       updateSlot(slot.id, { src: nextVal });
                     }}
-                    placeholder={
-                      mode === 'markdown-table'
-                        ? `Leave empty for DROP_IMAGE_${idx + 1}, or paste URL`
-                        : 'Image URL, ![alt](url), or ./assets/screen.png'
-                    }
+                    placeholder="Image URL, ![alt](url), or ./assets/screen.png"
                     className={`${slotInputCls} ${slot.src ? 'pr-9' : ''}`}
                   />
                   {slot.src && (
@@ -352,7 +327,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                             });
                             updateSlot(slot.id, { src: '' });
                           }}
-                          className="rounded p-0.5 text-[#527362] hover:text-[#DC2626]"
+                          className="rounded p-0.5 text-[#64748B] hover:text-[#DC2626]"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -366,9 +341,9 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setPickerSlotId(slot.id)}
-                      className="squircle-sm inline-flex shrink-0 items-center gap-1.5 border border-[#CFE4D8] bg-white px-3 py-2.5 text-xs font-semibold text-[#065F46] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
+                      className="squircle-sm inline-flex h-11 shrink-0 items-center gap-1.5 border border-[#CBD5E1] bg-white px-3.5 text-sm font-semibold text-[#065F46] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
                     >
-                      <FolderGit2 className="h-4 w-4 text-[#059669]" />
+                      <Images className="h-4 w-4 text-[#059669]" />
                       Repo
                     </button>
                   </CustomTooltip>
@@ -389,18 +364,10 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
       </div>
 
       {/* Note Box */}
-      <div className="squircle-sm mt-4 flex items-start gap-2.5 border border-[#D5E9DD] bg-[#ECFDF5]/60 px-4 py-3 text-sm leading-relaxed text-[#2E5240]">
+      <div className="squircle-sm mt-4 flex items-start gap-2.5 border border-[#E2E8F0] bg-white px-4 py-3 text-sm leading-relaxed text-[#475569]">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
         <span>
-          {mode === 'markdown-table' ? (
-            <>
-              <strong>MD Drop Mode:</strong> In GitHub&apos;s editor, highlight <code className="rounded bg-white px-1.5 py-0.5 text-[#047857]">DROP_IMAGE_1</code> and drag-drop your image directly there. (Or use <strong>HTML</strong> mode for no header row.)
-            </>
-          ) : (
-            <>
-              <strong>Note:</strong> Local dropped files are for <strong>initial preview only</strong>. If the image is saved in your repo&apos;s root <code className="rounded bg-white px-1.5 py-0.5 text-[#047857]">/assets/</code> folder (e.g. <code className="rounded bg-white px-1.5 py-0.5 text-[#047857]">./assets/image.png</code>), GitHub loads it automatically; otherwise upload via <strong>Repo</strong> or drag on GitHub after pushing.
-            </>
-          )}
+          <strong>Note:</strong> Local dropped files are for <strong>initial preview only</strong>. Connect your GitHub repo above and use <strong>Repo</strong> to upload directly into any folder, or paste an image URL / relative path like <code className="rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[#047857]">./assets/image.png</code>.
         </span>
       </div>
 

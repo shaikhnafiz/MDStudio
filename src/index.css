@@ -4,13 +4,13 @@
   html {
     font-size: 16px;
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background-color: #f2fbf6;
+    background-color: #f8fafc;
     color: #0f1f18;
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: #b7dec9 transparent;
+    scrollbar-color: #cbd5e1 transparent;
   }
 }
 
@@ -152,8 +152,8 @@
 
 .tiptap-doc pre {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  background-color: #f4faf6;
-  border: 1px solid #d5e9dd;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
   padding: 0.9rem 1.1rem;
   margin: 1em 0;

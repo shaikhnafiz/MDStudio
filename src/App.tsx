@@ -138,10 +138,10 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2FBF6] text-[#0F1F18]">
-      <header className="relative z-50 border-b border-[#D5E9DD] bg-white/90 backdrop-blur-md">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F1F18]">
+      <header className="relative z-50 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-5 py-3 sm:px-7">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
             <a
               href="/"
               className="flex items-baseline gap-0.5 text-2xl font-extrabold tracking-tight text-[#0F1F18] transition hover:opacity-85"
@@ -150,8 +150,7 @@ export function App() {
               <span>Studio</span>
               <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[#65A30D]" />
             </a>
-            <span className="hidden text-[#B7DEC9] sm:inline">/</span>
-            <span className="hidden rounded-lg border border-[#D5E9DD] bg-[#F2FBF6] px-2.5 py-1 font-code text-xs font-semibold text-[#2E5240] sm:inline">
+            <span className="hidden text-xs font-medium tracking-wide text-[#64748B] sm:inline">
               github readme studio
             </span>
           </div>
@@ -161,7 +160,7 @@ export function App() {
               href="https://github.com/shaikhnafiz/MDStudio"
               target="_blank"
               rel="noreferrer"
-              className="squircle-sm inline-flex items-center gap-2 border border-[#CFE4D8] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F1F18] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+              className="squircle-sm inline-flex items-center gap-2 border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F1F18] shadow-2xs transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
             >
               <Star className="h-4 w-4 fill-[#84CC16] text-[#65A30D]" />
               <span>Star</span>
