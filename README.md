@@ -7,9 +7,9 @@
 </p>
 
 <p align="center">
-  <a href="https://mdstudiox.vercel.app/" target="_blank" rel="noreferrer"><img src="https://img.shields.io/badge/Live_Website-mdstudiox.vercel.app-059669?style=for-the-badge&logo=vercel&logoColor=white&labelColor=0f172a" alt="Live Website" /></a>
-  <a href="https://github.com/shaikhnafiz/MDStudio/stargazers" target="_blank" rel="noreferrer"><img src="https://img.shields.io/github/stars/shaikhnafiz/MDStudio?style=for-the-badge&logo=github&color=65a30d&labelColor=0f172a" alt="GitHub Stars" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/github/license/shaikhnafiz/MDStudio?style=for-the-badge&color=059669&labelColor=0f172a" alt="MIT License" /></a>
+  <a href="https://mdstudiox.vercel.app/" target="_blank" rel="noreferrer"><img src="https://img.shields.io/badge/Live_Website-mdstudiox.vercel.app-059669?style=flat&logo=vercel&logoColor=white&labelColor=0f172a" alt="Live Website" /></a>
+  <a href="https://github.com/shaikhnafiz/MDStudio/stargazers" target="_blank" rel="noreferrer"><img src="https://img.shields.io/github/stars/shaikhnafiz/MDStudio?style=flat&logo=github&color=65a30d&labelColor=0f172a" alt="GitHub Stars" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/shaikhnafiz/MDStudio?style=flat&color=059669&labelColor=0f172a" alt="MIT License" /></a>
 </p>
 
 <p align="center">
