@@ -50,6 +50,7 @@ import {
   Lock,
   Minus,
   Moon,
+  Navigation,
   PenLine,
   Plus,
   Quote,
@@ -67,6 +68,7 @@ import DOMPurify from 'dompurify';
 import { CALLOUT_META, CalloutExtension, CalloutKind } from '../editor/CalloutExtension';
 import { CollapsibleExtension } from '../editor/CollapsibleExtension';
 import { ImageGridExtension } from '../editor/ImageGridExtension';
+import { SectionNavbarExtension } from '../editor/SectionNavbarExtension';
 import { ShieldRowExtension } from '../editor/ShieldRowExtension';
 import { VideoEmbedExtension } from '../editor/VideoEmbedExtension';
 import { README_TEMPLATES } from '../data/presets';
@@ -75,6 +77,7 @@ import {
   pushReadmeToRepo,
   useGitHubRepoState,
 } from '../utils/githubRepoStore';
+import { extractHeadingNavItems } from '../utils/headingSlug';
 import { createEmptyImageSlot } from '../utils/readmeBlocks';
 import { createUid } from '../utils/shieldUrl';
 import {
@@ -505,6 +508,28 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             .run(),
       },
       {
+        id: 'section-navbar',
+        group: 'MEDIA & SHIELDS',
+        label: 'Section Navbar (Quick Links)',
+        shortcut: 'Nav',
+        icon: Navigation,
+        action: (ed) => {
+          const items = extractHeadingNavItems(ed);
+          ed.chain()
+            .focus()
+            .insertContent({
+              type: 'sectionNavbar',
+              attrs: {
+                items,
+                layout: 'navbar',
+                align: 'center',
+                separator: '·',
+              },
+            })
+            .run();
+        },
+      },
+      {
         id: 'auto-detect-stack',
         group: 'MEDIA & SHIELDS',
         label: 'Auto-Detect Repo Stack',
@@ -552,6 +577,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       }),
       CalloutExtension,
       CollapsibleExtension,
+      SectionNavbarExtension,
       ImageGridExtension,
       VideoEmbedExtension,
       ShieldRowExtension,
@@ -1110,8 +1136,42 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
 
             {outlineOpen && (
               <div className="squircle absolute right-0 top-full z-40 mt-1.5 w-68 border border-[#CFE4D8] bg-white p-2 shadow-[0_14px_34px_-8px_rgba(6,78,59,0.18)]">
-                <div className="border-b border-[#E6F4EC] px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#527362]">
-                  Table of Contents
+                <div className="flex items-center justify-between gap-2 border-b border-[#E6F4EC] px-2.5 py-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#527362]">
+                    Table of Contents
+                  </span>
+                  {editor && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const items = extractHeadingNavItems(editor);
+                        const firstNode = editor.state.doc.firstChild;
+                        const insertPos =
+                          firstNode?.type.name === 'heading'
+                            ? firstNode.nodeSize
+                            : 0;
+                        editor
+                          .chain()
+                          .focus()
+                          .insertContentAt(insertPos, {
+                            type: 'sectionNavbar',
+                            attrs: {
+                              items,
+                              layout: 'navbar',
+                              align: 'center',
+                              separator: '·',
+                            },
+                          })
+                          .run();
+                        setOutlineOpen(false);
+                        if (viewMode !== 'write') handleSwitchMode('write');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#065F46] transition hover:bg-[#DCFCE7]"
+                    >
+                      <Navigation className="h-3 w-3 text-[#059669]" />
+                      Insert Navbar
+                    </button>
+                  )}
                 </div>
                 {headingsOutline.length === 0 ? (
                   <p className="px-2.5 py-3 text-xs text-[#527362]">
@@ -1710,6 +1770,30 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 >
                   <ChevronsUpDown className="h-3.5 w-3.5 text-[#059669]" />
                   <span>Collapsible (&lt;details&gt;)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const items = extractHeadingNavItems(editor);
+                    editor
+                      .chain()
+                      .focus()
+                      .insertContent({
+                        type: 'sectionNavbar',
+                        attrs: {
+                          items,
+                          layout: 'navbar',
+                          align: 'center',
+                          separator: '·',
+                        },
+                      })
+                      .run();
+                    setInsertMenuOpen(false);
+                  }}
+                  className="squircle-sm flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium text-[#0F1F18] hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+                >
+                  <Navigation className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>Section Navbar (Quick Links)</span>
                 </button>
                 <button
                   type="button"

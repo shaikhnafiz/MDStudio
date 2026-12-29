@@ -5,6 +5,7 @@ import {
   resolveRepoImagePreview,
   useGitHubRepoState,
 } from '../utils/githubRepoStore';
+import { toGitHubHeadingSlug } from '../utils/headingSlug';
 import {
   replaceLocalPreviewsInHtml,
   subscribeLocalPreviews,
@@ -62,6 +63,21 @@ function transformGitHubAlertsInHtml(html: string): string {
   );
 }
 
+function addHeadingIdsToHtml(html: string): string {
+  const usedCounts = new Map<string, number>();
+  return html.replace(
+    /<h([1-6])([^>]*)>([\s\S]*?)<\/h\1>/gi,
+    (_full, level, attrs, inner) => {
+      if (/\bid\s*=/i.test(attrs)) {
+        return `<h${level}${attrs}>${inner}</h${level}>`;
+      }
+      const plain = String(inner).replace(/<[^>]+>/g, '').trim();
+      const slug = toGitHubHeadingSlug(plain, usedCounts);
+      return `<h${level}${attrs} id="${slug}">${inner}</h${level}>`;
+    }
+  );
+}
+
 export const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
   content,
   theme,
@@ -90,15 +106,31 @@ export const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
     if (!content.trim()) return '';
     const rawHtml = marked.parse(content, { async: false }) as string;
     const withAlerts = transformGitHubAlertsInHtml(rawHtml);
-    const clean = DOMPurify.sanitize(withAlerts, {
+    const withIds = addHeadingIdsToHtml(withAlerts);
+    const clean = DOMPurify.sanitize(withIds, {
       ADD_TAGS: ['sub', 'sup', 'details', 'summary', 'svg', 'path'],
-      ADD_ATTR: ['align', 'width', 'height', 'target', 'rel', 'open', 'class', 'viewBox', 'fill', 'd', 'aria-hidden'],
+      ADD_ATTR: ['align', 'width', 'height', 'target', 'rel', 'open', 'class', 'id', 'viewBox', 'fill', 'd', 'aria-hidden'],
     });
     return replaceLocalPreviewsInHtml(clean);
   }, [content, previewTick]);
 
+  const handlePreviewClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    const anchor = target?.closest('a[href^="#"]') as HTMLAnchorElement | null;
+    if (!anchor) return;
+    const href = anchor.getAttribute('href') || '';
+    const id = href.slice(1);
+    if (!id) return;
+    const headingEl = e.currentTarget.querySelector(`[id="${CSS.escape(id)}"]`);
+    if (headingEl instanceof HTMLElement) {
+      e.preventDefault();
+      headingEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <div
+      onClick={handlePreviewClick}
       className={`gh-preview min-h-[540px] rounded-2xl border p-6 transition-colors ${
         theme === 'dark'
           ? 'gh-dark border-[#30363d]'

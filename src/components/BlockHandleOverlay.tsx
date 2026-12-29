@@ -133,6 +133,8 @@ function getBlockLabel(node: PMNode): string {
       return 'Video Embed';
     case 'shieldRow':
       return 'Shield Section';
+    case 'sectionNavbar':
+      return 'Section Navbar';
     case 'horizontalRule':
       return 'Divider';
     default:

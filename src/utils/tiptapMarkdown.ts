@@ -8,6 +8,7 @@ import {
   ImageSlot,
   ShieldItem,
 } from '../types/studio';
+import { NavLinkItem } from './headingSlug';
 import {
   IMAGE_PLACEHOLDER_FALLBACK_URL,
 } from './readmeBlocks';
@@ -466,6 +467,52 @@ function serializeBlockNodes(children: JSONContent[]): string {
         if (md) parts.push(md);
         break;
       }
+      case 'sectionNavbar': {
+        const items = ((node.attrs?.items as NavLinkItem[]) || []).filter(
+          (it) => it.enabled && it.label.trim() && it.href.trim()
+        );
+        if (items.length === 0) break;
+        const layout = (node.attrs?.layout as 'navbar' | 'toc') || 'navbar';
+        const align = (node.attrs?.align as 'left' | 'center' | 'right') || 'center';
+        const separator = (node.attrs?.separator as string) || '·';
+
+        if (layout === 'toc') {
+          const baseLevel = items.reduce((min, it) => {
+            const lvl = it.level ?? 2;
+            return lvl < min ? lvl : min;
+          }, 6);
+          parts.push(
+            items
+              .map((it) => {
+                const depth = Math.max(0, (it.level ?? baseLevel) - baseLevel);
+                const indent = '  '.repeat(depth);
+                return `${indent}- [${it.label.trim()}](${it.href.trim()})`;
+              })
+              .join('\n')
+          );
+        } else if (align === 'center' || align === 'right') {
+          const sepEntity =
+            separator === '·'
+              ? '&nbsp;&middot;&nbsp;'
+              : separator === '•'
+                ? '&nbsp;&bull;&nbsp;'
+                : `&nbsp;${escapeHtml(separator)}&nbsp;`;
+          const linksHtml = items
+            .map(
+              (it) =>
+                `  <a href="${escapeHtml(it.href.trim())}">${escapeHtml(it.label.trim())}</a>`
+            )
+            .join(`\n  ${sepEntity}\n`);
+          parts.push(`<p align="${align}">\n${linksHtml}\n</p>`);
+        } else {
+          parts.push(
+            items
+              .map((it) => `[${it.label.trim()}](${it.href.trim()})`)
+              .join(` ${separator} `)
+          );
+        }
+        break;
+      }
     }
   }
 
@@ -749,6 +796,33 @@ export function markdownToTiptapHtml(markdown: string): string {
     }
   );
 
+  // Convert pure anchor-link TOC list blocks (- [Section](#section) with optional indent) back to SectionNavbar (TOC)
+  transformed = transformed.replace(
+    /(?:^|\n)((?:[ \t]*[-*][ \t]+\[[^\]]+\]\(#[^)\s]+\)[ \t]*(?:\r?\n|$)){2,})/g,
+    (full, listBlock) => {
+      const lines = String(listBlock)
+        .split(/\r?\n/)
+        .map((l) => l.replace(/\r$/, ''))
+        .filter((l) => l.trim().length > 0);
+      const tocItems: NavLinkItem[] = [];
+      for (const l of lines) {
+        const m = l.match(/^([ \t]*)[-*][ \t]+\[([^\]]+)\]\((#[^)\s]+)\)[ \t]*$/);
+        if (!m) return full;
+        const spaces = m[1].replace(/\t/g, '  ').length;
+        const depth = Math.floor(spaces / 2);
+        tocItems.push({
+          id: createUid('nav'),
+          label: m[2].trim(),
+          href: m[3].trim(),
+          level: 2 + depth,
+          enabled: true,
+        });
+      }
+      if (tocItems.length < 2) return full;
+      return `\n<div data-type="section-navbar" data-layout="toc" data-align="left" data-separator="·" data-items="${encodeAttrJson(tocItems)}"></div>\n`;
+    }
+  );
+
   transformed = transformed.replace(
     /(?:^|\n)((?:[ \t]*[-*][ \t]+(?:<!---|<!--.*?-->)?(?:\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)|!\[[^\]]*\]\([^)]+\)|<a\b[^>]*>\s*<img\b[^>]*>\s*<\/a>|<img\b[^>]*>)[ \t]*(?:\n|$))+)/g,
     (full, listBlock) => {
@@ -782,6 +856,41 @@ export function markdownToTiptapHtml(markdown: string): string {
         if (shields.length > 0) {
           const align = (alignAttr || 'center').toLowerCase();
           return `<div data-type="shield-row" data-align="${align}" data-format="markdown" data-items="${encodeAttrJson(shields)}"></div>`;
+        }
+      }
+      // Section Navbar <p align="center"><a href="#...">Label</a> &middot; ...</p>
+      if (!/<img\b/i.test(inner)) {
+        const anchorRegex = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+        const navItems: NavLinkItem[] = [];
+        let m: RegExpExecArray | null;
+        while ((m = anchorRegex.exec(inner)) !== null) {
+          const href = extractTagAttr(m[1], 'href');
+          const label = m[2].replace(/<[^>]+>/g, '').trim();
+          if (href && label) {
+            navItems.push({
+              id: createUid('nav'),
+              label,
+              href,
+              enabled: true,
+              isCustom: !href.startsWith('#'),
+            });
+          }
+        }
+        if (navItems.length >= 2) {
+          const leftover = inner
+            .replace(anchorRegex, '')
+            .replace(/&nbsp;|&middot;|&bull;|[·•|/\s]/gi, '');
+          if (leftover.length === 0) {
+            const detectedSep = inner.includes('&bull;') || inner.includes('•')
+              ? '•'
+              : inner.includes('|')
+                ? '|'
+                : inner.includes('/')
+                  ? '/'
+                  : '·';
+            const align = (alignAttr || 'center').toLowerCase();
+            return `<div data-type="section-navbar" data-layout="navbar" data-align="${align}" data-separator="${detectedSep}" data-items="${encodeAttrJson(navItems)}"></div>`;
+          }
         }
       }
       // Single image <p align="center"><img .../></p> -> 1-col imageGrid (preserving width!)
@@ -902,6 +1011,37 @@ export function markdownToTiptapHtml(markdown: string): string {
       pendingBadgeLines.push(line);
     } else {
       flushBadgeLines();
+      // Check standalone Markdown section-navbar line: [Features](#features) · [Usage](#usage)
+      const mdLinkRegex = /(?<!!)\[([^\]]+)\]\(([^)\s]+)\)/g;
+      const mdLinks: NavLinkItem[] = [];
+      let lm: RegExpExecArray | null;
+      while ((lm = mdLinkRegex.exec(trimmed)) !== null) {
+        mdLinks.push({
+          id: createUid('nav'),
+          label: lm[1].trim(),
+          href: lm[2].trim(),
+          enabled: true,
+          isCustom: !lm[2].trim().startsWith('#'),
+        });
+      }
+      if (mdLinks.length >= 2) {
+        const leftover = trimmed
+          .replace(mdLinkRegex, '')
+          .replace(/[·•|/\s]/g, '');
+        if (leftover.length === 0) {
+          const sep = trimmed.includes('•')
+            ? '•'
+            : trimmed.includes('|')
+              ? '|'
+              : trimmed.includes('/')
+                ? '/'
+                : '·';
+          rebuiltLines.push(
+            `<div data-type="section-navbar" data-layout="navbar" data-align="left" data-separator="${sep}" data-items="${encodeAttrJson(mdLinks)}"></div>`
+          );
+          continue;
+        }
+      }
       rebuiltLines.push(line);
     }
   }
