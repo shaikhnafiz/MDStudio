@@ -107,8 +107,8 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
       }`}
     >
       {/* Single-Line Spacious Grid Toolbar */}
-      <div className="mb-4 flex flex-nowrap items-center justify-between gap-2 overflow-x-auto border-b border-[#E2E8F0] pb-3">
-        <div className="flex shrink-0 items-center gap-1.5">
+      <div className="mb-4 flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto border-b border-[#E2E8F0] pb-3">
+        <div className="flex shrink-0 items-center gap-1">
           {(
             [
               { id: '1-col', label: '1 Image', tip: '1 Full Image', icon: Square },
@@ -123,13 +123,13 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleLayoutChange(opt.id)}
-                  className={`squircle-sm flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`squircle-sm flex shrink-0 items-center gap-1 whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold transition ${
                     layout === opt.id
                       ? 'bg-[#064E3B] text-white'
                       : 'bg-white text-[#334155] ring-1 ring-[#E2E8F0] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-3.5 w-3.5" />
                   {opt.label}
                 </button>
               </CustomTooltip>
@@ -137,14 +137,14 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
           })}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="squircle-sm flex shrink-0 items-center gap-0.5 bg-white p-1 ring-1 ring-[#E2E8F0]">
+        <div className="flex shrink-0 items-center gap-1.5">
+          <div className="squircle-sm flex shrink-0 items-center gap-0.5 bg-white p-0.5 ring-1 ring-[#E2E8F0]">
             {(['100%', '85%', '70%', '50%'] as const).map((w) => (
               <button
                 key={w}
                 type="button"
                 onClick={() => updateAttributes({ width: w })}
-                className={`squircle-sm px-2 py-1 text-xs font-semibold transition ${
+                className={`squircle-sm px-1.5 py-1 text-xs font-semibold transition ${
                   width === w
                     ? 'bg-[#DCFCE7] text-[#065F46]'
                     : 'text-[#475569] hover:bg-[#ECFDF5]'
@@ -160,7 +160,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
             role="switch"
             aria-checked={showCaptions}
             onClick={() => updateAttributes({ showCaptions: !showCaptions })}
-            className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-[#334155] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+            className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-1 text-xs font-semibold text-[#334155] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
           >
             <span
               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
