@@ -113,7 +113,7 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#FBF7EE] text-[#292524]">
-      <header className="border-b border-[#E8E0CB] bg-[#FCF9F0]/95 backdrop-blur">
+      <header className="relative z-50 border-b border-[#E8E0CB] bg-[#FCF9F0]/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1680px] items-center justify-between gap-4 px-5 py-3 sm:px-7">
           <div className="flex items-center gap-3">
             <img

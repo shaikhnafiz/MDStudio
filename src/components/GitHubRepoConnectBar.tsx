@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
+  Copy,
   FolderGit2,
   GitBranch,
   Github,
@@ -29,6 +30,13 @@ export const GitHubRepoConnectBar: React.FC = () => {
   const [branchDropdownOpen, setBranchDropdownOpen] = useState(false);
   const [repoSearch, setRepoSearch] = useState('');
   const [showSetupInfo, setShowSetupInfo] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  const copyText = (key: string, value: string) => {
+    navigator.clipboard.writeText(value);
+    setCopiedField(key);
+    setTimeout(() => setCopiedField(null), 1600);
+  };
 
   const repoMenuRef = useRef<HTMLDivElement | null>(null);
   const branchMenuRef = useRef<HTMLDivElement | null>(null);
@@ -272,39 +280,143 @@ export const GitHubRepoConnectBar: React.FC = () => {
         </div>
       )}
 
-      {/* Setup / Auth Notice Popover */}
-      {(showSetupInfo || gh.authNotice || gh.error) && (
+      {/* Compact Toast / Notice for Auth Errors or Success */}
+      {(gh.authNotice || gh.error) && !showSetupInfo && (
         <div className="squircle absolute right-0 top-full z-50 mt-2 w-80 border border-[#D98A0F]/45 bg-[#FCF9F0] p-3.5 text-xs text-[#292524] shadow-xl sm:w-96">
-          <div className="mb-1.5 flex items-center justify-between">
+          <div className="mb-1 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 font-bold text-[#90620A]">
               <Info className="h-4 w-4 text-[#D98A0F]" />
-              {gh.error
-                ? 'GitHub Sync Error'
-                : !gh.configured
-                  ? 'GitHub OAuth Setup Required on Vercel'
-                  : 'GitHub Connection'}
+              {gh.error ? 'GitHub Sync Error' : 'GitHub Connection'}
             </span>
             <button
               type="button"
-              onClick={() => {
-                setShowSetupInfo(false);
-                clearGitHubNotice();
-              }}
+              onClick={clearGitHubNotice}
               className="rounded p-0.5 text-[#78716C] hover:text-[#1C1917]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
           <p className="leading-relaxed text-[#57534E]">
-            {gh.error ||
-              gh.authNotice ||
-              'Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in Vercel Environment Variables to enable 1-click Public & Private GitHub login.'}
+            {gh.error || gh.authNotice}
           </p>
-          {!gh.configured && (
-            <div className="squircle-sm mt-2 border border-[#E5DEC9] bg-white p-2 font-mono text-[11px] text-[#57534E]">
-              Callback URL: https://mdstudiox.vercel.app/api/github/callback
+        </div>
+      )}
+
+      {/* Clean Centered Modal for One-Time Vercel GitHub OAuth Setup */}
+      {showSetupInfo && (
+        <div
+          onClick={() => setShowSetupInfo(false)}
+          className="fixed inset-0 z-50 flex min-h-screen items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="squircle w-full max-w-lg border border-[#DFD6BF] bg-[#FCF9F0] p-5 text-sm text-[#292524] shadow-2xl"
+          >
+            <div className="mb-3 flex items-center justify-between border-b border-[#EDE5D2] pb-2.5">
+              <div className="flex items-center gap-2">
+                <Github className="h-5 w-5 text-[#D98A0F]" />
+                <h2 className="font-editorial text-lg font-bold text-[#1C1917]">
+                  Enable 1-Click GitHub Login
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSetupInfo(false)}
+                className="squircle-sm p-1 text-[#78716C] hover:bg-[#EFE8D5] hover:text-[#1C1917]"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-          )}
+
+            <p className="mb-3 text-xs leading-relaxed text-[#57534E]">
+              GitHub OAuth keys are not added to Vercel yet. Complete these 3 quick steps once so users can connect both Public and Private GitHub repos:
+            </p>
+
+            <ol className="space-y-2.5 text-xs text-[#292524]">
+              <li className="squircle-sm border border-[#E5DEC9] bg-white p-3">
+                <p className="font-bold text-[#1C1917]">
+                  1. Create a GitHub OAuth App
+                </p>
+                <p className="mt-1 text-[#57534E]">
+                  Open{' '}
+                  <a
+                    href="https://github.com/settings/developers"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-[#B4690E] underline"
+                  >
+                    GitHub Developer Settings
+                  </a>{' '}
+                  -&gt; <strong>OAuth Apps</strong> -&gt; <strong>New OAuth App</strong> and enter:
+                </p>
+                <div className="mt-2 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 rounded bg-[#FAF7F2] px-2.5 py-1.5 font-mono text-[11px]">
+                    <span className="truncate">
+                      <strong>Homepage:</strong> https://mdstudiox.vercel.app
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copyText('home', 'https://mdstudiox.vercel.app')}
+                      className="shrink-0 text-[#90620A] hover:text-[#1C1917]"
+                    >
+                      {copiedField === 'home' ? (
+                        <Check className="h-3.5 w-3.5 text-[#65A30D]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded bg-[#FAF7F2] px-2.5 py-1.5 font-mono text-[11px]">
+                    <span className="truncate">
+                      <strong>Callback:</strong> https://mdstudiox.vercel.app/api/github/callback
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyText(
+                          'cb',
+                          'https://mdstudiox.vercel.app/api/github/callback'
+                        )
+                      }
+                      className="shrink-0 text-[#90620A] hover:text-[#1C1917]"
+                    >
+                      {copiedField === 'cb' ? (
+                        <Check className="h-3.5 w-3.5 text-[#65A30D]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </li>
+
+              <li className="squircle-sm border border-[#E5DEC9] bg-white p-3">
+                <p className="font-bold text-[#1C1917]">
+                  2. Add Environment Variables in Vercel
+                </p>
+                <p className="mt-1 text-[#57534E]">
+                  In Vercel Project -&gt; <strong>Settings -&gt; Environment Variables</strong>, add{' '}
+                  <code className="rounded bg-[#FAF7F2] px-1 py-0.5 text-[#90620A]">
+                    GITHUB_CLIENT_ID
+                  </code>{' '}
+                  and{' '}
+                  <code className="rounded bg-[#FAF7F2] px-1 py-0.5 text-[#90620A]">
+                    GITHUB_CLIENT_SECRET
+                  </code>
+                  .
+                </p>
+              </li>
+
+              <li className="squircle-sm border border-[#E5DEC9] bg-white p-3">
+                <p className="font-bold text-[#1C1917]">
+                  3. Redeploy Vercel Project
+                </p>
+                <p className="mt-1 text-[#57534E]">
+                  Click <strong>Redeploy</strong> in Vercel Deployments, then refresh MDStudio.
+                </p>
+              </li>
+            </ol>
+          </div>
         </div>
       )}
     </div>
