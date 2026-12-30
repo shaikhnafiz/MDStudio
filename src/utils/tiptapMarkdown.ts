@@ -157,7 +157,7 @@ function getPlaceholderForSlot(slotNum: number): string {
 function serializeImageGridAttrs(attrs: Record<string, unknown>): string {
   const layout = (attrs.layout as ImageGridLayout) || '2-col';
   const mode = (attrs.mode as ImageGridMode) || 'html-table';
-  const align = (attrs.align as 'left' | 'center') || 'center';
+  const align = (attrs.align as 'left' | 'center' | 'right') || 'center';
   const width = (attrs.width as string) || '100%';
   const showCaptions = attrs.showCaptions !== false;
   const slots = (attrs.slots as ImageSlot[]) || [];
@@ -247,7 +247,7 @@ function serializeVideoEmbedAttrs(attrs: Record<string, unknown>): string {
   const url = ((attrs.url as string) || '').trim();
   const coverUrl = ((attrs.coverUrl as string) || '').trim();
   const width = (attrs.width as string) || '100%';
-  const align = (attrs.align as 'left' | 'center') || 'center';
+  const align = (attrs.align as 'left' | 'center' | 'right') || 'center';
   const caption = ((attrs.caption as string) || '').trim();
 
   const showShield = Boolean(attrs.showShield);

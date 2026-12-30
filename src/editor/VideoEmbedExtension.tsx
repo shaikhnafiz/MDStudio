@@ -4,12 +4,15 @@ import { NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/r
 import {
   AlignCenter,
   AlignLeft,
+  AlignRight,
+  ChevronDown,
   Film,
   Images,
   Info,
   Play,
   Repeat,
   Shield,
+  SlidersHorizontal,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -55,7 +58,7 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
   const numericWidth = Number.isFinite(parsedWidth)
     ? Math.max(1, Math.min(100, parsedWidth))
     : 100;
-  const align = (node.attrs.align as 'left' | 'center') || 'center';
+  const align = (node.attrs.align as 'left' | 'center' | 'right') || 'center';
   const caption = (node.attrs.caption as string) || '';
 
   const showShield = Boolean(node.attrs.showShield);
@@ -68,6 +71,7 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
   const [localPreview, setLocalPreview] = useState<string>('');
   const [lucideTick, setLucideTick] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [shieldCustomizeOpen, setShieldCustomizeOpen] = useState(false);
   const [, setPreviewTick] = useState(0);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const gh = useGitHubRepoState();
@@ -131,99 +135,161 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
           : 'border-[#CBD5E1] bg-[#F8FAFC]'
       }`}
     >
-      {/* Mode & Alignment Toolbar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2E8F0] pb-3.5 pt-0.5">
-        <div className="section-toggle-track inline-flex flex-wrap items-center gap-0.5 rounded-xl p-1">
-          <button
-            type="button"
-            onClick={() => updateAttributes({ mode: 'youtube' })}
-            className={`section-toggle-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold ${
-              mode === 'youtube' ? 'is-active' : ''
-            }`}
-          >
-            <Play className="h-4 w-4" />
-            YouTube Cover
-          </button>
+      {/* Mode, Width, Alignment, Shield Toggle & Delete — Uniform 44px Height Row */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2E8F0] pb-3.5 pt-0.5 select-none">
+        <div className="section-toggle-track inline-flex shrink-0 items-center gap-0.5 rounded-xl p-1">
+          <CustomTooltip label="YouTube Cover">
+            <button
+              type="button"
+              onClick={() => updateAttributes({ mode: 'youtube' })}
+              className={`section-toggle-btn flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold ${
+                mode === 'youtube' ? 'is-active' : ''
+              }`}
+            >
+              <Play className="h-3.5 w-3.5 shrink-0" />
+              YouTube
+            </button>
+          </CustomTooltip>
 
-          <button
-            type="button"
-            onClick={() => updateAttributes({ mode: 'autoplay' })}
-            className={`section-toggle-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold ${
-              mode === 'autoplay' ? 'is-active' : ''
-            }`}
-          >
-            <Repeat className="h-4 w-4" />
-            Autoplay GIF / WebP
-          </button>
+          <CustomTooltip label="Autoplay GIF / WebP">
+            <button
+              type="button"
+              onClick={() => updateAttributes({ mode: 'autoplay' })}
+              className={`section-toggle-btn flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold ${
+                mode === 'autoplay' ? 'is-active' : ''
+              }`}
+            >
+              <Repeat className="h-3.5 w-3.5 shrink-0" />
+              GIF / WebP
+            </button>
+          </CustomTooltip>
 
-          <button
-            type="button"
-            onClick={() => updateAttributes({ mode: 'github-mp4' })}
-            className={`section-toggle-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold ${
-              mode === 'github-mp4' ? 'is-active' : ''
-            }`}
-          >
-            <Film className="h-4 w-4" />
-            GitHub Video URL
-          </button>
+          <CustomTooltip label="GitHub Video URL">
+            <button
+              type="button"
+              onClick={() => updateAttributes({ mode: 'github-mp4' })}
+              className={`section-toggle-btn flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold ${
+                mode === 'github-mp4' ? 'is-active' : ''
+              }`}
+            >
+              <Film className="h-3.5 w-3.5 shrink-0" />
+              GitHub Video
+            </button>
+          </CustomTooltip>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {mode !== 'github-mp4' && (
-            <>
-              <div className="flex h-11 items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3">
-                <span className="text-[13px] font-semibold text-[#334155]">Width</span>
-                <input
-                  type="range"
-                  min={1}
-                  max={100}
-                  step={1}
-                  value={numericWidth}
-                  aria-label="Video width percentage"
-                  onChange={(e) => updateAttributes({ width: `${e.target.value}%` })}
-                  style={{
-                    background: `linear-gradient(to right, #059669 0%, #65A30D ${numericWidth}%, #E2E8F0 ${numericWidth}%, #E2E8F0 100%)`,
-                  }}
-                  className="md-slider w-24 sm:w-28"
-                />
-                <span className="font-code w-11 text-right text-[13px] font-bold tabular-nums text-[#0F172A]">
-                  {numericWidth}%
-                </span>
-              </div>
+        {mode !== 'github-mp4' && (
+          <div className="flex shrink-0 items-center gap-2.5">
+            <div className="flex h-11 shrink-0 items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3">
+              <span className="text-xs font-semibold text-[#334155]">Width</span>
+              <input
+                type="range"
+                min={1}
+                max={100}
+                step={1}
+                value={numericWidth}
+                aria-label="Video width percentage"
+                onChange={(e) => updateAttributes({ width: `${e.target.value}%` })}
+                style={{
+                  background: `linear-gradient(to right, #059669 0%, #65A30D ${numericWidth}%, #E2E8F0 ${numericWidth}%, #E2E8F0 100%)`,
+                }}
+                className="md-slider w-24 sm:w-28"
+              />
+              <span className="font-code w-10 text-right text-xs font-bold tabular-nums text-[#0F172A]">
+                {numericWidth}%
+              </span>
+            </div>
 
-              <div className="section-toggle-track inline-flex items-center gap-0.5 rounded-xl p-1">
+            <div className="section-toggle-track inline-flex shrink-0 items-center gap-0.5 rounded-xl p-1">
+              <CustomTooltip label="Align Left">
                 <button
                   type="button"
                   aria-label="Align Left"
                   onClick={() => updateAttributes({ align: 'left' })}
-                  className={`section-toggle-btn flex h-9 w-9 items-center justify-center rounded-lg ${
+                  className={`section-toggle-btn flex h-[34px] w-8 items-center justify-center rounded-lg ${
                     align === 'left' ? 'is-active' : ''
                   }`}
                 >
-                  <AlignLeft className="h-[18px] w-[18px]" />
+                  <AlignLeft className="h-4 w-4" />
                 </button>
+              </CustomTooltip>
+              <CustomTooltip label="Align Center">
                 <button
                   type="button"
                   aria-label="Align Center"
                   onClick={() => updateAttributes({ align: 'center' })}
-                  className={`section-toggle-btn flex h-9 w-9 items-center justify-center rounded-lg ${
+                  className={`section-toggle-btn flex h-[34px] w-8 items-center justify-center rounded-lg ${
                     align === 'center' ? 'is-active' : ''
                   }`}
                 >
-                  <AlignCenter className="h-[18px] w-[18px]" />
+                  <AlignCenter className="h-4 w-4" />
                 </button>
-              </div>
-            </>
-          )}
+              </CustomTooltip>
+              <CustomTooltip label="Align Right">
+                <button
+                  type="button"
+                  aria-label="Align Right"
+                  onClick={() => updateAttributes({ align: 'right' })}
+                  className={`section-toggle-btn flex h-[34px] w-8 items-center justify-center rounded-lg ${
+                    align === 'right' ? 'is-active' : ''
+                  }`}
+                >
+                  <AlignRight className="h-4 w-4" />
+                </button>
+              </CustomTooltip>
+            </div>
+          </div>
+        )}
+
+        <div className="flex h-11 shrink-0 items-center gap-3">
+          <CustomTooltip label="Toggle Watch Shield below video">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showShield}
+              aria-label="Shield"
+              onClick={() => {
+                const next = !showShield;
+                updateAttributes({ showShield: next });
+                if (!next) setShieldCustomizeOpen(false);
+              }}
+              className="group/switch inline-flex h-11 shrink-0 cursor-pointer flex-col items-center justify-center gap-[5px] bg-transparent p-0 select-none focus:outline-none"
+            >
+              <span
+                className={`relative inline-flex h-[25px] w-[46px] shrink-0 items-center rounded-full shadow-inner transition-colors duration-200 ${
+                  showShield
+                    ? 'bg-gradient-to-b from-[#10B981] to-[#059669] ring-1 ring-[#047857]/40'
+                    : 'bg-[#CBD5E1] ring-1 ring-[#94A3B8]/40'
+                }`}
+              >
+                <span
+                  className={`inline-block h-[19px] w-[19px] transform rounded-full bg-white shadow-[0_2px_4px_rgba(15,23,42,0.22)] transition-transform duration-200 group-hover/switch:scale-105 ${
+                    showShield ? 'translate-x-[24px]' : 'translate-x-[3px]'
+                  }`}
+                />
+              </span>
+              <span
+                className={`text-[11px] font-medium leading-[12px] transition-colors ${
+                  showShield
+                    ? 'text-[#059669]/80 group-hover/switch:text-[#047857]'
+                    : 'text-[#64748B]/75 group-hover/switch:text-[#059669]'
+                }`}
+              >
+                Shield
+              </span>
+            </button>
+          </CustomTooltip>
+
+          <span className="h-8 w-px bg-[#E2E8F0]" aria-hidden="true" />
 
           <CustomTooltip label="Remove Video Block">
             <button
               type="button"
               aria-label="Remove Video Block"
               onClick={deleteNode}
-              className="section-delete-btn shrink-0"
+              className="section-delete-btn h-11 shrink-0"
             >
-              <Trash2 className="h-[22px] w-[22px]" />
+              <Trash2 className="h-6 w-6" />
             </button>
           </CustomTooltip>
         </div>
@@ -268,7 +334,13 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
                 if (f) handleLocalFile(f);
               }
             }}
-            className={`group/vid relative flex min-h-[240px] flex-col items-center justify-center gap-3 overflow-hidden rounded-xl ${
+            className={`group/vid relative flex min-h-[240px] flex-col justify-center gap-3 overflow-hidden rounded-xl ${
+              align === 'left'
+                ? 'items-start'
+                : align === 'right'
+                  ? 'items-end'
+                  : 'items-center'
+            } ${
               resolvedPreviewImg
                 ? 'bg-[#F8FCFA] p-4'
                 : 'border-2 border-dashed border-[#B7DEC9] bg-[#F8FCFA] px-6 text-center hover:border-[#10B981]'
@@ -380,59 +452,73 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
           </div>
         </div>
 
-        {/* Custom Watch / Play Shield Section */}
-        <div className="squircle-sm border border-[#D5E9DD] bg-[#F8FCFA] p-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#0F1F18]">
-              <input
-                type="checkbox"
-                checked={showShield}
-                onChange={(e) => updateAttributes({ showShield: e.target.checked })}
-                className="h-4 w-4 accent-[#059669]"
-              />
-              <Shield className="h-4 w-4 text-[#059669]" />
-              Add Custom Watch / Play Shield Below Video
-            </label>
-            {showShield && (
-              <img src={shieldPreviewUrl} alt="Shield preview" className="max-h-7" />
+        {/* Custom Watch / Play Shield Section (Visible only when Shield toggle in header is ON) */}
+        {showShield && (
+          <div className="squircle-sm border border-[#D5E9DD] bg-[#F8FCFA] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 select-none">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F1F18]">
+                  <Shield className="h-4 w-4 text-[#059669]" />
+                  Watch Shield
+                </span>
+                <img src={shieldPreviewUrl} alt="Shield preview" className="max-h-7" />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShieldCustomizeOpen((v) => !v)}
+                className={`squircle-sm inline-flex select-none items-center gap-1.5 border px-3 py-1.5 text-xs font-semibold transition ${
+                  shieldCustomizeOpen
+                    ? 'border-[#059669] bg-[#059669] text-white'
+                    : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>{shieldCustomizeOpen ? 'Hide Customize' : 'Customize Shield'}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${
+                    shieldCustomizeOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            </div>
+
+            {shieldCustomizeOpen && (
+              <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-[#D5E9DD] pt-3 sm:grid-cols-2">
+                <CursorSafeInput
+                  value={shieldLabel}
+                  onChangeValue={(v) => updateAttributes({ shieldLabel: v })}
+                  placeholder="Label (e.g. Watch)"
+                  className={inputCls}
+                />
+                <CursorSafeInput
+                  value={shieldMessage}
+                  onChangeValue={(v) => updateAttributes({ shieldMessage: v })}
+                  placeholder="Message (e.g. Demo Video)"
+                  className={inputCls}
+                />
+                <CustomColorPicker
+                  compact
+                  value={shieldColor}
+                  onChange={(hex) => updateAttributes({ shieldColor: hex })}
+                />
+                <CustomSelect
+                  compact
+                  value={shieldStyle}
+                  options={SHIELD_STYLE_OPTIONS}
+                  onChange={(v) => updateAttributes({ shieldStyle: v })}
+                />
+                <div className="sm:col-span-2">
+                  <SimpleIconPicker
+                    value={shieldLogo}
+                    onChange={(slug) => updateAttributes({ shieldLogo: slug })}
+                    onLucideLoaded={() => setLucideTick((t) => t + 1)}
+                  />
+                </div>
+              </div>
             )}
           </div>
-
-          {showShield && (
-            <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-[#D5E9DD] pt-3 sm:grid-cols-2">
-              <CursorSafeInput
-                value={shieldLabel}
-                onChangeValue={(v) => updateAttributes({ shieldLabel: v })}
-                placeholder="Label (e.g. Watch)"
-                className={inputCls}
-              />
-              <CursorSafeInput
-                value={shieldMessage}
-                onChangeValue={(v) => updateAttributes({ shieldMessage: v })}
-                placeholder="Message (e.g. Demo Video)"
-                className={inputCls}
-              />
-              <CustomColorPicker
-                compact
-                value={shieldColor}
-                onChange={(hex) => updateAttributes({ shieldColor: hex })}
-              />
-              <CustomSelect
-                compact
-                value={shieldStyle}
-                options={SHIELD_STYLE_OPTIONS}
-                onChange={(v) => updateAttributes({ shieldStyle: v })}
-              />
-              <div className="sm:col-span-2">
-                <SimpleIconPicker
-                  value={shieldLogo}
-                  onChange={(slug) => updateAttributes({ shieldLogo: slug })}
-                  onLucideLoaded={() => setLucideTick((t) => t + 1)}
-                />
-              </div>
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
       {/* Note explaining GitHub behavior */}
@@ -442,7 +528,9 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
           {mode === 'autoplay'
             ? 'GitHub strips <video autoplay>, so GIF / Animated WebP gives a clean looping demo with no play button.'
             : mode === 'youtube'
-              ? 'Clean clickable cover image without a YouTube play overlay, paired with your custom Watch Shield below.'
+              ? showShield
+                ? 'Clean clickable cover image without a YouTube play overlay, paired with your custom Watch Shield below.'
+                : 'Clean clickable cover image without a YouTube play overlay (turn on Shield above to add a Watch badge).'
               : 'GitHub automatically converts standalone github.com/user-attachments/assets/... video links into a native player.'}
         </span>
       </div>
@@ -483,8 +571,8 @@ export const VideoEmbedExtension = Node.create({
         parseHTML: (el) => el.getAttribute('data-caption') || '',
       },
       showShield: {
-        default: true,
-        parseHTML: (el) => el.getAttribute('data-show-shield') !== 'false',
+        default: false,
+        parseHTML: (el) => el.getAttribute('data-show-shield') === 'true',
       },
       shieldLabel: {
         default: 'Watch',
