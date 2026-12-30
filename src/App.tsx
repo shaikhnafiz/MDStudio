@@ -13,29 +13,126 @@ export function App() {
   const [align] = useState<Alignment>('center');
   const [format] = useState<CodeFormat>('markdown');
   const [toast, setToast] = useState<string | null>(null);
-  const [starCount, setStarCount] = useState<number | null>(null);
+  const [starCount, setStarCount] = useState<number | string | null>(() => {
+    try {
+      const raw = localStorage.getItem('mdstudio_star_count_v1');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { count?: number | string; ts?: number };
+      if (
+        (typeof parsed.count === 'number' || typeof parsed.count === 'string') &&
+        typeof parsed.ts === 'number' &&
+        Date.now() - parsed.ts < 5 * 60 * 1000
+      ) {
+        return parsed.count;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return null;
+  });
   const editorRef = useRef<Editor | null>(null);
   const gh = useGitHubRepoState();
 
-  // Fetch GitHub repo star count (works automatically once repo is public, or via connected token)
+  // Fetch GitHub repo star count (uses connected token when available, with unauthenticated fallbacks to avoid GitHub's 60/hr IP rate limit)
   useEffect(() => {
     let cancelled = false;
-    const headers: Record<string, string> = {
-      Accept: 'application/vnd.github+json',
+
+    const saveStarCount = (count: number | string) => {
+      if (cancelled) return;
+      setStarCount(count);
+      try {
+        localStorage.setItem(
+          'mdstudio_star_count_v1',
+          JSON.stringify({ count, ts: Date.now() })
+        );
+      } catch {
+        // ignore storage errors
+      }
     };
-    if (gh.token) {
-      headers.Authorization = `Bearer ${gh.token}`;
-    }
-    fetch('https://api.github.com/repos/shaikhnafiz/MDStudio', { headers })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { stargazers_count?: number } | null) => {
-        if (!cancelled && typeof data?.stargazers_count === 'number') {
-          setStarCount(data.stargazers_count);
+
+    const fetchFromGitHubApi = async (token?: string | null) => {
+      try {
+        const headers: Record<string, string> = {
+          Accept: 'application/vnd.github+json',
+        };
+        if (token) {
+          headers.Authorization = `Bearer ${token}`;
         }
-      })
-      .catch(() => {
-        // Ignore silently when repo is private or offline
-      });
+        const res = await fetch('https://api.github.com/repos/shaikhnafiz/MDStudio', {
+          headers,
+        });
+        if (!res.ok) return null;
+        const data = (await res.json()) as { stargazers_count?: number };
+        return typeof data?.stargazers_count === 'number' ? data.stargazers_count : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const fetchFromUngh = async () => {
+      try {
+        const res = await fetch('https://ungh.cc/repos/shaikhnafiz/MDStudio');
+        if (!res.ok) return null;
+        const data = (await res.json()) as { repo?: { stars?: number } };
+        return typeof data?.repo?.stars === 'number' ? data.repo.stars : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const fetchFromShields = async () => {
+      try {
+        const res = await fetch('https://img.shields.io/github/stars/shaikhnafiz/MDStudio.json');
+        if (!res.ok) return null;
+        const data = (await res.json()) as { value?: string; message?: string };
+        const raw = data?.value ?? data?.message;
+        if (
+          typeof raw === 'string' &&
+          raw.trim() &&
+          raw !== 'invalid' &&
+          raw !== 'repo not found'
+        ) {
+          return raw.trim();
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    };
+
+    (async () => {
+      try {
+        if (gh.token) {
+          const apiCount = await fetchFromGitHubApi(gh.token);
+          if (apiCount !== null) {
+            saveStarCount(apiCount);
+            return;
+          }
+        }
+
+        const unghCount = await fetchFromUngh();
+        if (unghCount !== null) {
+          saveStarCount(unghCount);
+          return;
+        }
+
+        const shieldsCount = await fetchFromShields();
+        if (shieldsCount !== null) {
+          saveStarCount(shieldsCount);
+          return;
+        }
+
+        if (!gh.token) {
+          const apiCount = await fetchFromGitHubApi(null);
+          if (apiCount !== null) {
+            saveStarCount(apiCount);
+          }
+        }
+      } catch {
+        // Ignore silently when offline or unreachable
+      }
+    })();
+
     return () => {
       cancelled = true;
     };
