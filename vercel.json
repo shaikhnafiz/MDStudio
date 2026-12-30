@@ -25,6 +25,13 @@
       ]
     },
     {
+      "source": "/stars.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=300" }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
@@ -34,7 +41,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|robots\\.txt|sitemap\\.xml|site\\.webmanifest|favicon\\.svg|og-image\\.png|google[a-zA-Z0-9]+\\.html|placeholders/).*)",
+      "source": "/((?!api/|robots\\.txt|sitemap\\.xml|site\\.webmanifest|stars\\.json|favicon\\.svg|og-image\\.png|google[a-zA-Z0-9]+\\.html|placeholders/).*)",
       "destination": "/index.html"
     }
   ]

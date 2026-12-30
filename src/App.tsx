@@ -33,7 +33,8 @@ export function App() {
   const editorRef = useRef<Editor | null>(null);
   const gh = useGitHubRepoState();
 
-  // Fetch GitHub repo star count (uses connected token when available, with unauthenticated fallbacks to avoid GitHub's 60/hr IP rate limit)
+  // Fetch GitHub repo star count from the Action-updated public/stars.json file (no API rate limit),
+  // with authenticated/fallback endpoints only if the static file cannot be reached
   useEffect(() => {
     let cancelled = false;
 
@@ -47,6 +48,17 @@ export function App() {
         );
       } catch {
         // ignore storage errors
+      }
+    };
+
+    const fetchFromStaticJson = async (url: string, noStore = false) => {
+      try {
+        const res = await fetch(url, noStore ? { cache: 'no-store' } : undefined);
+        if (!res.ok) return null;
+        const data = (await res.json()) as { stars?: number };
+        return typeof data?.stars === 'number' ? data.stars : null;
+      } catch {
+        return null;
       }
     };
 
@@ -102,6 +114,24 @@ export function App() {
 
     (async () => {
       try {
+        // 1. Primary: Raw GitHub file updated 4x/day (or manually) by GitHub Action
+        const rawStars = await fetchFromStaticJson(
+          'https://raw.githubusercontent.com/shaikhnafiz/MDStudio/main/public/stars.json',
+          true
+        );
+        if (rawStars !== null) {
+          saveStarCount(rawStars);
+          return;
+        }
+
+        // 2. Fallback: Same-origin bundled public/stars.json
+        const localStars = await fetchFromStaticJson('/stars.json', true);
+        if (localStars !== null) {
+          saveStarCount(localStars);
+          return;
+        }
+
+        // 3. Fallback: Connected token GitHub API / public mirrors
         if (gh.token) {
           const apiCount = await fetchFromGitHubApi(gh.token);
           if (apiCount !== null) {
@@ -119,14 +149,6 @@ export function App() {
         const shieldsCount = await fetchFromShields();
         if (shieldsCount !== null) {
           saveStarCount(shieldsCount);
-          return;
-        }
-
-        if (!gh.token) {
-          const apiCount = await fetchFromGitHubApi(null);
-          if (apiCount !== null) {
-            saveStarCount(apiCount);
-          }
         }
       } catch {
         // Ignore silently when offline or unreachable
