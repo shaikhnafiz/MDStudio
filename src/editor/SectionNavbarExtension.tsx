@@ -1,13 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { mergeAttributes, Node } from '@tiptap/core';
 import { NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import {
   AlignCenter,
   AlignLeft,
   AlignRight,
-  ArrowDown,
-  ArrowUp,
   Check,
+  GripVertical,
   List,
   Navigation,
   Pencil,
@@ -39,8 +38,14 @@ const SectionNavbarNodeView: React.FC<NodeViewProps> = ({
   const separator = (node.attrs.separator as NavSeparator) || '·';
 
   const [editingOpen, setEditingOpen] = useState(false);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragItems, setDragItems] = useState<NavLinkItem[] | null>(null);
+  const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const dragItemsRef = useRef<NavLinkItem[] | null>(null);
 
-  const enabledItems = items.filter(
+  const displayItems = dragItems ?? items;
+
+  const enabledItems = displayItems.filter(
     (it) => it.enabled && it.label.trim() && it.href.trim()
   );
 
@@ -70,14 +75,65 @@ const SectionNavbarNodeView: React.FC<NodeViewProps> = ({
     });
   };
 
-  const moveItem = (idx: number, dir: -1 | 1) => {
-    const target = idx + dir;
-    if (target < 0 || target >= items.length) return;
-    const next = [...items];
-    const [moved] = next.splice(idx, 1);
-    next.splice(target, 0, moved);
-    updateAttributes({ items: next });
+  const handleStartRowDrag = (e: React.PointerEvent, id: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const initial = [...items];
+    setDraggingId(id);
+    setDragItems(initial);
+    dragItemsRef.current = initial;
+
+    const handleMove = (ev: PointerEvent) => {
+      const current = dragItemsRef.current;
+      if (!current) return;
+      const fromIdx = current.findIndex((it) => it.id === id);
+      if (fromIdx === -1) return;
+
+      for (let i = 0; i < current.length; i++) {
+        if (i === fromIdx) continue;
+        const rowEl = rowRefs.current[current[i].id];
+        if (!rowEl) continue;
+        const rect = rowEl.getBoundingClientRect();
+        const midY = rect.top + rect.height / 2;
+        if (
+          (i < fromIdx && ev.clientY < midY) ||
+          (i > fromIdx && ev.clientY > midY)
+        ) {
+          const next = [...current];
+          const [moved] = next.splice(fromIdx, 1);
+          next.splice(i, 0, moved);
+          dragItemsRef.current = next;
+          setDragItems(next);
+          break;
+        }
+      }
+    };
+
+    const handleUp = () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+      const finalList = dragItemsRef.current;
+      setDraggingId(null);
+      setDragItems(null);
+      dragItemsRef.current = null;
+      if (finalList) {
+        updateAttributes({ items: finalList });
+      }
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
   };
+
+  useEffect(() => {
+    if (!editingOpen) {
+      setDraggingId(null);
+      setDragItems(null);
+      dragItemsRef.current = null;
+    }
+  }, [editingOpen]);
 
   const removeItem = (id: string) => {
     updateAttributes({
@@ -152,22 +208,20 @@ const SectionNavbarNodeView: React.FC<NodeViewProps> = ({
       }`}
     >
       {/* Top Toolbar */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-1.5 border-b border-[#E2E8F0] pb-3 select-none">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1.5 pr-1 text-xs font-bold text-[#064E3B]">
-            <Navigation className="h-3.5 w-3.5 text-[#059669]" />
+          <span className="inline-flex items-center gap-1.5 pr-0.5 text-[13px] font-bold text-[#064E3B]">
+            <Navigation className="h-4 w-4 text-[#059669]" />
             Section Navbar
           </span>
 
-          {/* Layout Toggle */}
-          <div className="flex items-center rounded-lg border border-[#CBD5E1] bg-white p-0.5 text-xs font-semibold">
+          {/* Layout Flat Segmented Toggle */}
+          <div className="section-toggle-track inline-flex items-center gap-0.5 rounded-xl p-1 text-[13px] font-semibold">
             <button
               type="button"
               onClick={() => updateAttributes({ layout: 'navbar' })}
-              className={`rounded-md px-2 py-1 transition ${
-                layout === 'navbar'
-                  ? 'bg-[#059669] text-white'
-                  : 'text-[#334155] hover:text-[#065F46]'
+              className={`section-toggle-btn rounded-lg px-2 py-1 ${
+                layout === 'navbar' ? 'is-active' : ''
               }`}
             >
               Navbar
@@ -175,71 +229,61 @@ const SectionNavbarNodeView: React.FC<NodeViewProps> = ({
             <button
               type="button"
               onClick={() => updateAttributes({ layout: 'toc' })}
-              className={`flex items-center gap-1 rounded-md px-2 py-1 transition ${
-                layout === 'toc'
-                  ? 'bg-[#059669] text-white'
-                  : 'text-[#334155] hover:text-[#065F46]'
+              className={`section-toggle-btn flex items-center gap-1 rounded-lg px-2 py-1 ${
+                layout === 'toc' ? 'is-active' : ''
               }`}
             >
-              <List className="h-3 w-3" />
+              <List className="h-3.5 w-3.5" />
               TOC
             </button>
           </div>
 
           {layout === 'navbar' && (
             <>
-              {/* Alignment */}
-              <div className="flex items-center rounded-lg border border-[#CBD5E1] bg-white p-0.5">
+              {/* Alignment Flat Segmented Toggle */}
+              <div className="section-toggle-track inline-flex items-center gap-0.5 rounded-xl p-1">
                 <button
                   type="button"
                   title="Align Left"
                   onClick={() => updateAttributes({ align: 'left' })}
-                  className={`rounded-md p-1 transition ${
-                    align === 'left'
-                      ? 'bg-[#059669] text-white'
-                      : 'text-[#334155] hover:text-[#065F46]'
+                  className={`section-toggle-btn flex h-7 w-7 items-center justify-center rounded-lg ${
+                    align === 'left' ? 'is-active' : ''
                   }`}
                 >
-                  <AlignLeft className="h-3.5 w-3.5" />
+                  <AlignLeft className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   title="Align Center"
                   onClick={() => updateAttributes({ align: 'center' })}
-                  className={`rounded-md p-1 transition ${
-                    align === 'center'
-                      ? 'bg-[#059669] text-white'
-                      : 'text-[#334155] hover:text-[#065F46]'
+                  className={`section-toggle-btn flex h-7 w-7 items-center justify-center rounded-lg ${
+                    align === 'center' ? 'is-active' : ''
                   }`}
                 >
-                  <AlignCenter className="h-3.5 w-3.5" />
+                  <AlignCenter className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   title="Align Right"
                   onClick={() => updateAttributes({ align: 'right' })}
-                  className={`rounded-md p-1 transition ${
-                    align === 'right'
-                      ? 'bg-[#059669] text-white'
-                      : 'text-[#334155] hover:text-[#065F46]'
+                  className={`section-toggle-btn flex h-7 w-7 items-center justify-center rounded-lg ${
+                    align === 'right' ? 'is-active' : ''
                   }`}
                 >
-                  <AlignRight className="h-3.5 w-3.5" />
+                  <AlignRight className="h-4 w-4" />
                 </button>
               </div>
 
-              {/* Separator Picker */}
-              <div className="flex items-center rounded-lg border border-[#CBD5E1] bg-white p-0.5 text-xs font-bold">
+              {/* Separator Flat Segmented Toggle */}
+              <div className="section-toggle-track inline-flex items-center gap-0.5 rounded-xl p-1 text-[13px] font-bold">
                 {SEPARATORS.map((sep) => (
                   <button
                     key={sep}
                     type="button"
                     title={`Separator: ${sep}`}
                     onClick={() => updateAttributes({ separator: sep })}
-                    className={`rounded-md px-2 py-0.5 transition ${
-                      separator === sep
-                        ? 'bg-[#DCFCE7] text-[#065F46]'
-                        : 'text-[#64748B] hover:text-[#0F172A]'
+                    className={`section-toggle-btn flex h-7 min-w-[26px] items-center justify-center rounded-lg px-1.5 ${
+                      separator === sep ? 'is-active' : ''
                     }`}
                   >
                     {sep}
@@ -250,43 +294,44 @@ const SectionNavbarNodeView: React.FC<NodeViewProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleSyncHeadings}
             title="Re-scan headings from README"
-            className="squircle-sm inline-flex items-center gap-1 border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#065F46] transition hover:bg-[#DCFCE7]"
+            className="squircle-sm inline-flex items-center gap-1.5 border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1.5 text-[13px] font-semibold text-[#065F46] transition hover:bg-[#DCFCE7]"
           >
-            <RefreshCw className="h-3 w-3 text-[#059669]" />
+            <RefreshCw className="h-3.5 w-3.5 text-[#059669]" />
             <span>Sync Sections</span>
           </button>
 
           <button
             type="button"
             onClick={() => setEditingOpen((v) => !v)}
-            className={`squircle-sm inline-flex items-center gap-1 border px-2.5 py-1 text-xs font-semibold transition ${
+            className={`squircle-sm inline-flex items-center gap-1.5 border px-2.5 py-1.5 text-[13px] font-semibold transition ${
               editingOpen
                 ? 'border-[#059669] bg-[#059669] text-white'
                 : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
             }`}
           >
-            <Pencil className="h-3 w-3" />
+            <Pencil className="h-3.5 w-3.5" />
             <span>{editingOpen ? 'Done' : 'Customize'}</span>
           </button>
 
           <button
             type="button"
             title="Delete section navbar"
+            aria-label="Delete section navbar"
             onClick={deleteNode}
-            className="rounded-lg p-1 text-[#DC2626] hover:bg-[#FEF2F2]"
+            className="section-delete-btn shrink-0"
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-[22px] w-[22px]" />
           </button>
         </div>
       </div>
 
       {/* Rendered Preview Strip */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3">
+      <div className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 select-none">
         {enabledItems.length === 0 ? (
           <div className="flex flex-wrap items-center justify-center gap-2 py-1 text-xs text-[#64748B]">
             <span>No section links selected yet.</span>
@@ -323,9 +368,6 @@ const SectionNavbarNodeView: React.FC<NodeViewProps> = ({
                   >
                     {it.label}
                   </button>
-                  <span className="ml-2 font-code text-[11px] text-[#94A3B8]">
-                    {it.href}
-                  </span>
                 </li>
               );
             })}
@@ -352,71 +394,75 @@ const SectionNavbarNodeView: React.FC<NodeViewProps> = ({
 
       {/* Customize Links Panel */}
       {editingOpen && (
-        <div className="mt-3 space-y-2 border-t border-[#E2E8F0] pt-3">
-          {items.map((it, idx) => (
-            <div
-              key={it.id}
-              className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white p-2"
-            >
-              <button
-                type="button"
-                onClick={() => updateItem(it.id, { enabled: !it.enabled })}
-                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition ${
-                  it.enabled
-                    ? 'border-[#059669] bg-[#059669] text-white'
-                    : 'border-[#CBD5E1] bg-white'
+        <div className="mt-3 space-y-2 border-t border-[#E2E8F0] pt-3 select-none">
+          {displayItems.map((it) => {
+            const isDragging = draggingId === it.id;
+            return (
+              <div
+                key={it.id}
+                ref={(el) => {
+                  rowRefs.current[it.id] = el;
+                }}
+                className={`flex flex-wrap items-center gap-2 rounded-lg border p-2 transition ${
+                  isDragging
+                    ? 'border-[#10B981] bg-[#ECFDF5] shadow-sm'
+                    : 'border-[#E2E8F0] bg-white'
                 }`}
               >
-                {it.enabled && <Check className="h-3.5 w-3.5" />}
-              </button>
-
-              <div className="min-w-[140px] flex-1">
-                <CursorSafeInput
-                  type="text"
-                  value={it.label}
-                  onChangeValue={(v) => updateItem(it.id, { label: v })}
-                  placeholder="Link label"
-                  className="squircle-sm h-8 w-full border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 text-xs font-semibold text-[#0F172A] focus:border-[#059669] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="min-w-[160px] flex-1">
-                <CursorSafeInput
-                  type="text"
-                  value={it.href}
-                  onChangeValue={(v) => updateItem(it.id, { href: v })}
-                  placeholder="#section-slug or https://..."
-                  className="font-code squircle-sm h-8 w-full border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 text-xs text-[#334155] focus:border-[#059669] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center gap-0.5">
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => moveItem(idx, -1)}
-                  className="rounded p-1 text-[#475569] hover:bg-[#ECFDF5] disabled:opacity-30"
+                <div
+                  data-nav-drag-handle="true"
+                  title="Drag to reorder"
+                  onPointerDown={(e) => handleStartRowDrag(e, it.id)}
+                  className="flex h-7 w-6 shrink-0 cursor-grab items-center justify-center rounded text-[#94A3B8] transition hover:bg-[#ECFDF5] hover:text-[#059669] active:cursor-grabbing"
                 >
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
+                  <GripVertical className="h-4 w-4" />
+                </div>
+
                 <button
                   type="button"
-                  disabled={idx === items.length - 1}
-                  onClick={() => moveItem(idx, 1)}
-                  className="rounded p-1 text-[#475569] hover:bg-[#ECFDF5] disabled:opacity-30"
+                  onClick={() => updateItem(it.id, { enabled: !it.enabled })}
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition ${
+                    it.enabled
+                      ? 'border-[#059669] bg-[#059669] text-white'
+                      : 'border-[#CBD5E1] bg-white'
+                  }`}
                 >
-                  <ArrowDown className="h-3.5 w-3.5" />
+                  {it.enabled && <Check className="h-3.5 w-3.5" />}
                 </button>
+
+                <div className="min-w-[160px] flex-1">
+                  <CursorSafeInput
+                    type="text"
+                    value={it.label}
+                    onChangeValue={(v) => updateItem(it.id, { label: v })}
+                    placeholder="Link label"
+                    className="squircle-sm h-8 w-full border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 text-xs font-semibold text-[#0F172A] focus:border-[#059669] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                {it.isCustom && (
+                  <div className="min-w-[160px] flex-1">
+                    <CursorSafeInput
+                      type="text"
+                      value={it.href}
+                      onChangeValue={(v) => updateItem(it.id, { href: v })}
+                      placeholder="https://example.com"
+                      className="font-code squircle-sm h-8 w-full border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 text-xs text-[#334155] focus:border-[#059669] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                )}
+
                 <button
                   type="button"
+                  title="Remove link"
                   onClick={() => removeItem(it.id)}
-                  className="rounded p-1 text-[#DC2626] hover:bg-[#FEF2F2]"
+                  className="section-delete-btn shrink-0"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
-            </div>
-          ))}
+            );
+          })}
 
           <button
             type="button"
@@ -488,7 +534,9 @@ export const SectionNavbarExtension = Node.create({
     return ReactNodeViewRenderer(SectionNavbarNodeView, {
       stopEvent: ({ event }) => {
         const target = event.target as HTMLElement | null;
-        return Boolean(target?.closest('button, input, select'));
+        return Boolean(
+          target?.closest('button, input, select, [data-nav-drag-handle="true"]')
+        );
       },
       ignoreMutation: () => true,
     });

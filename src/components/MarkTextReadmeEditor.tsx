@@ -28,7 +28,6 @@ import {
   Eye,
   ExternalLink,
   FileText,
-  FileUp,
   Film,
   GitBranch,
   GitCommitHorizontal,
@@ -62,6 +61,7 @@ import {
   Table as TableIcon,
   Type,
   Undo2,
+  Upload,
   X,
 } from 'lucide-react';
 import { marked } from 'marked';
@@ -984,46 +984,50 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
     >
       {/* Top Studio Bar (Fixed-position, substantial, non-jumping actions) */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
-        <div className="squircle-sm inline-flex shrink-0 items-center gap-1 bg-[#E2E8F0]/80 p-1">
+        <div
+          role="tablist"
+          aria-label="Editor view mode"
+          className="section-toggle-track squircle-track inline-flex shrink-0 items-center gap-1 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={viewMode === 'write'}
             onClick={() => handleSwitchMode('write')}
-            className={`squircle-sm flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-colors ${
-              viewMode === 'write'
-                ? 'border border-[#10B981]/40 bg-white text-[#065F46]'
-                : 'text-[#334155] hover:bg-white/70 hover:text-[#065F46]'
+            className={`section-toggle-btn squircle-segment flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold ${
+              viewMode === 'write' ? 'is-active' : ''
             }`}
           >
-            <PenLine className="h-4 w-4 text-[#059669]" />
+            <PenLine className={`h-4 w-4 ${viewMode === 'write' ? 'text-white' : 'text-[#059669]'}`} />
             Write
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={viewMode === 'code'}
             onClick={() => handleSwitchMode('code')}
-            className={`squircle-sm flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-colors ${
-              viewMode === 'code'
-                ? 'border border-[#10B981]/40 bg-white text-[#065F46]'
-                : 'text-[#334155] hover:bg-white/70 hover:text-[#065F46]'
+            className={`section-toggle-btn squircle-segment flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold ${
+              viewMode === 'code' ? 'is-active' : ''
             }`}
           >
-            <Code2 className="h-4 w-4 text-[#059669]" />
+            <Code2 className={`h-4 w-4 ${viewMode === 'code' ? 'text-white' : 'text-[#059669]'}`} />
             Code
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={viewMode === 'preview'}
             onClick={() => handleSwitchMode('preview')}
-            className={`squircle-sm flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-colors ${
-              viewMode === 'preview'
-                ? 'border border-[#10B981]/40 bg-white text-[#065F46]'
-                : 'text-[#334155] hover:bg-white/70 hover:text-[#065F46]'
+            className={`section-toggle-btn squircle-segment flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold ${
+              viewMode === 'preview' ? 'is-active' : ''
             }`}
           >
-            <Eye className="h-4 w-4 text-[#059669]" />
+            <Eye className={`h-4 w-4 ${viewMode === 'preview' ? 'text-white' : 'text-[#059669]'}`} />
             Preview
           </button>
         </div>
 
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2.5">
           <input
             ref={fileInputRef}
             type="file"
@@ -1035,42 +1039,46 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             }}
             className="hidden"
           />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
-          >
-            <FileUp className="h-4 w-4 text-[#059669]" />
-            Upload .md
-          </button>
+          <CustomTooltip label="Upload .md" position="bottom">
+            <button
+              type="button"
+              aria-label="Upload .md"
+              onClick={() => fileInputRef.current?.click()}
+              className="group inline-flex h-[42px] w-9 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[#334155] transition-all duration-150 hover:-translate-y-0.5 hover:scale-110 hover:text-[#059669] active:translate-y-0 active:scale-95 focus:outline-none"
+            >
+              <Upload className="h-[21px] w-[21px]" />
+            </button>
+          </CustomTooltip>
 
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="squircle-sm inline-flex min-h-[42px] min-w-[96px] shrink-0 items-center justify-center gap-2 border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
-          >
-            {copied ? (
-              <Check className="h-4 w-4 text-[#65A30D]" />
-            ) : (
-              <Copy className="h-4 w-4 text-[#334155]" />
-            )}
-            {copied ? 'Copied' : 'Copy'}
-          </button>
+          <CustomTooltip label={copied ? 'Copied!' : 'Copy Markdown'} position="bottom">
+            <button
+              type="button"
+              aria-label={copied ? 'Copied' : 'Copy Markdown'}
+              onClick={handleCopy}
+              className="group inline-flex h-[42px] w-9 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[#334155] transition-all duration-150 hover:-translate-y-0.5 hover:scale-110 hover:text-[#059669] active:translate-y-0 active:scale-95 focus:outline-none"
+            >
+              {copied ? (
+                <Check className="h-[21px] w-[21px] text-[#65A30D]" />
+              ) : (
+                <Copy className="h-[21px] w-[21px]" />
+              )}
+            </button>
+          </CustomTooltip>
 
           <button
             type="button"
             onClick={handleDownload}
-            className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 bg-[#65A30D] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#4D7C0F]"
+            className="squircle-btn inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 bg-[#65A30D] px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(77,124,15,0.22)] transition-colors hover:bg-[#4D7C0F]"
           >
             <Download className="h-4 w-4" />
-            Download README.md
+            Download
           </button>
 
           {gh.selectedRepo && (
             <button
               type="button"
               onClick={handleOpenPushModal}
-              className="squircle-sm inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#047857]"
+              className="squircle-btn inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(6,78,59,0.25)] transition-colors hover:bg-[#047857]"
             >
               <Github className="h-4 w-4 text-[#A3E635]" />
               Push to GitHub
@@ -1229,7 +1237,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       {viewMode === 'write' && editor && (
         <div
           ref={toolbarRef}
-          className="sticky top-0 z-30 flex flex-wrap items-center gap-0.5 border-b border-[#E2E8F0] bg-[#F8FAFC]/95 px-3 py-1.5 text-sm text-[#0F172A] shadow-xs backdrop-blur-sm sm:px-4"
+          className="sticky top-0 z-30 flex flex-wrap items-center gap-0.5 border-b border-[#E2E8F0] bg-[#F8FAFC]/95 px-3 py-2 text-sm text-[#0F172A] shadow-xs backdrop-blur-sm"
         >
           {/* Undo / Redo */}
           <CustomTooltip label="Undo (Ctrl+Z)" position="bottom">
@@ -1239,7 +1247,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
               disabled={!editor.can().undo()}
               className="rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] disabled:opacity-35"
             >
-              <Undo2 className="h-4 w-4" />
+              <Undo2 className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
           <CustomTooltip label="Redo (Ctrl+Y)" position="bottom">
@@ -1249,18 +1257,18 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
               disabled={!editor.can().redo()}
               className="rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] disabled:opacity-35"
             >
-              <Redo2 className="h-4 w-4" />
+              <Redo2 className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
-          <span className="mx-1 h-4 w-px bg-[#D5E9DD]" />
+          <span className="mx-0.5 h-5 w-px bg-[#D5E9DD]" />
 
           {/* Compact Block / Heading Style Dropdown */}
           <div ref={blockStyleMenuRef} className="relative">
             <button
               type="button"
               onClick={() => setBlockStyleMenuOpen((o) => !o)}
-              className={`squircle-sm flex items-center gap-1 px-2 py-1.5 text-xs font-semibold transition ${
+              className={`squircle-sm flex items-center gap-1 px-2 py-1.5 text-[13px] font-semibold transition ${
                 blockStyleMenuOpen
                   ? 'bg-[#DCFCE7] text-[#065F46]'
                   : 'text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
@@ -1281,7 +1289,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                             ? 'Code'
                             : 'Text'}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#527362]" />
+              <ChevronDown className="h-4 w-4 text-[#527362]" />
             </button>
             {blockStyleMenuOpen && (
               <div className="squircle absolute left-0 top-full z-40 mt-1.5 w-48 border border-[#CFE4D8] bg-white p-1 shadow-[0_14px_34px_-8px_rgba(6,78,59,0.18)]">
@@ -1356,7 +1364,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             )}
           </div>
 
-          <span className="mx-1 h-4 w-px bg-[#D5E9DD]" />
+          <span className="mx-0.5 h-5 w-px bg-[#D5E9DD]" />
 
           {/* Inline Formatting */}
           <CustomTooltip label="Bold (Ctrl+B)" position="bottom">
@@ -1367,7 +1375,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 editor.isActive('bold') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
-              <Bold className="h-4 w-4" />
+              <Bold className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
@@ -1379,7 +1387,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 editor.isActive('italic') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
-              <Italic className="h-4 w-4" />
+              <Italic className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
@@ -1391,7 +1399,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 editor.isActive('strike') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
-              <Strikethrough className="h-4 w-4" />
+              <Strikethrough className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
@@ -1403,7 +1411,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 editor.isActive('code') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
-              <Code className="h-4 w-4" />
+              <Code className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
@@ -1415,7 +1423,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 editor.isActive('link') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
-              <LinkIcon className="h-4 w-4" />
+              <LinkIcon className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
@@ -1450,7 +1458,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             </div>
           )}
 
-          <span className="mx-1 h-4 w-px bg-[#D5E9DD]" />
+          <span className="mx-0.5 h-5 w-px bg-[#D5E9DD]" />
 
           {/* Alignment: Left / Center / Right */}
           <CustomTooltip label="Align Left" position="bottom">
@@ -1461,7 +1469,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 editor.isActive({ textAlign: 'left' }) ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
-              <AlignLeft className="h-4 w-4" />
+              <AlignLeft className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
@@ -1473,7 +1481,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 editor.isActive({ textAlign: 'center' }) ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
-              <AlignCenter className="h-4 w-4" />
+              <AlignCenter className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
@@ -1485,11 +1493,11 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 editor.isActive({ textAlign: 'right' }) ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
-              <AlignRight className="h-4 w-4" />
+              <AlignRight className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
-          <span className="mx-1 h-4 w-px bg-[#D5E9DD]" />
+          <span className="mx-0.5 h-5 w-px bg-[#D5E9DD]" />
 
           {/* Lists & Sub-bullet Indent/Outdent */}
           <CustomTooltip label="Bullet List" position="bottom">
@@ -1500,7 +1508,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 editor.isActive('bulletList') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
-              <List className="h-4 w-4" />
+              <List className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
@@ -1512,7 +1520,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 editor.isActive('orderedList') ? 'bg-[#DCFCE7] text-[#065F46]' : ''
               }`}
             >
-              <ListOrdered className="h-4 w-4" />
+              <ListOrdered className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
@@ -1523,7 +1531,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
               onClick={() => editor.chain().focus().sinkListItem('listItem').run()}
               className="rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] disabled:opacity-35"
             >
-              <IndentIncrease className="h-4 w-4" />
+              <IndentIncrease className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
@@ -1534,11 +1542,11 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
               onClick={() => editor.chain().focus().liftListItem('listItem').run()}
               className="rounded-lg p-1.5 transition hover:bg-[#ECFDF5] hover:text-[#064E3B] disabled:opacity-35"
             >
-              <IndentDecrease className="h-4 w-4" />
+              <IndentDecrease className="h-[18px] w-[18px]" />
             </button>
           </CustomTooltip>
 
-          <span className="mx-1 h-4 w-px bg-[#D5E9DD]" />
+          <span className="mx-0.5 h-5 w-px bg-[#D5E9DD]" />
 
           {/* Unified + Insert Menu (Keeps Toolbar Clean) */}
           <div ref={insertMenuRef} className="relative">
@@ -1550,15 +1558,15 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                   return !o;
                 });
               }}
-              className={`squircle-sm flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold transition ${
+              className={`squircle-sm flex items-center gap-1 px-2 py-1.5 text-[13px] font-semibold transition ${
                 insertMenuOpen
                   ? 'bg-[#DCFCE7] text-[#065F46]'
                   : 'text-[#2E5240] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
               }`}
             >
-              <Plus className="h-3.5 w-3.5 text-[#059669]" />
+              <Plus className="h-4 w-4 text-[#059669]" />
               <span>Insert</span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#527362]" />
+              <ChevronDown className="h-4 w-4 text-[#527362]" />
             </button>
             {insertMenuOpen && (
               <div className="squircle absolute left-0 top-full z-40 mt-1.5 w-56 border border-[#CFE4D8] bg-white p-1.5 shadow-[0_16px_40px_-10px_rgba(6,78,59,0.2)]">
@@ -1866,9 +1874,9 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={() => setStackDetectorOpen(true)}
-              className="squircle-sm flex items-center gap-1.5 border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1.5 text-xs font-semibold text-[#065F46] transition hover:border-[#059669] hover:bg-[#DCFCE7]"
+              className="squircle-sm flex items-center gap-1.5 border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-1.5 text-[13px] font-semibold text-[#065F46] transition hover:border-[#059669] hover:bg-[#DCFCE7]"
             >
-              <Github className="h-3.5 w-3.5 text-[#059669]" />
+              <Github className="h-4 w-4 text-[#059669]" />
               <span>Auto Stack</span>
             </button>
           </CustomTooltip>
@@ -1878,13 +1886,13 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={() => setTablePickerOpen((o) => !o)}
-              className={`squircle-sm flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition ${
+              className={`squircle-sm flex items-center gap-1.5 px-2 py-1.5 text-[13px] font-semibold transition ${
                 tablePickerOpen
                   ? 'bg-[#DCFCE7] text-[#065F46]'
                   : 'text-[#2E5240] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
               }`}
             >
-              <TableIcon className="h-4 w-4 text-[#059669]" />
+              <TableIcon className="h-[17px] w-[17px] text-[#059669]" />
               + Table
             </button>
 
@@ -1986,9 +1994,9 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
             <button
               type="button"
               onClick={() => setTemplateMenuOpen((o) => !o)}
-              className="squircle-sm flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
+              className="squircle-sm flex items-center gap-1.5 px-2 py-1.5 text-[13px] font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B]"
             >
-              <FileText className="h-4 w-4 text-[#059669]" />
+              <FileText className="h-[17px] w-[17px] text-[#059669]" />
               Templates
             </button>
             {templateMenuOpen && (
@@ -2045,11 +2053,6 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                     : 'border-[#10B981]/70 bg-gradient-to-b from-[#059669] via-[#047857] to-[#065F46] shadow-[-4px_6px_16px_-4px_rgba(5,150,105,0.35)] hover:from-[#10B981] hover:via-[#059669] hover:to-[#047857]'
                 }`}
               >
-                <Shield
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    shieldBuilderOpen ? 'text-[#A3E635]' : 'text-[#A7F3D0]'
-                  }`}
-                />
                 <span
                   className="text-[12px] font-bold tracking-[0.03em] whitespace-nowrap"
                   style={{

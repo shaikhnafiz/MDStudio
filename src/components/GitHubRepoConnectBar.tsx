@@ -81,7 +81,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
           {gh.configured ? (
             <a
               href="/api/github/login"
-              className="squircle-sm inline-flex items-center gap-2 bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#047857] active:scale-[0.98]"
+              className="squircle-btn inline-flex min-h-[40px] items-center gap-2 bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(6,78,59,0.22)] transition hover:bg-[#047857] active:scale-[0.98]"
             >
               <Github className="h-4 w-4 text-[#A3E635]" />
               Connect GitHub Repo
@@ -90,7 +90,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowSetupInfo((v) => !v)}
-              className="squircle-sm inline-flex items-center gap-2 border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46] active:scale-[0.98]"
+              className="squircle-btn inline-flex min-h-[40px] items-center gap-2 border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46] active:scale-[0.98]"
             >
               <Github className="h-4 w-4 text-[#059669]" />
               Connect GitHub Repo
@@ -100,13 +100,13 @@ export const GitHubRepoConnectBar: React.FC = () => {
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           {/* User Badge */}
-          <div className="squircle-sm hidden items-center gap-2 border border-[#CFE4D8] bg-[#F2FBF6] px-3 py-1.5 sm:inline-flex">
+          <div className="squircle-btn hidden min-h-[40px] items-center gap-2 border border-[#CFE4D8] bg-[#F2FBF6] px-3 py-1.5 sm:inline-flex">
             <img
               src={gh.connectedUser.avatar_url}
               alt={gh.connectedUser.login}
               className="h-5 w-5 rounded-full border border-[#A7F3D0]"
             />
-            <span className="text-sm font-semibold text-[#064E3B]">
+            <span className="max-w-[130px] truncate text-sm font-semibold text-[#064E3B]">
               @{gh.connectedUser.login}
             </span>
           </div>
@@ -119,7 +119,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
                 setRepoDropdownOpen((v) => !v);
                 setBranchDropdownOpen(false);
               }}
-              className="squircle-sm inline-flex items-center gap-2 border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
+              className="squircle-btn inline-flex min-h-[40px] items-center gap-2 border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
             >
               {gh.selectedRepo ? (
                 gh.selectedRepo.private ? (
@@ -130,7 +130,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
               ) : (
                 <FolderGit2 className="h-4 w-4 text-[#059669]" />
               )}
-              <span className="max-w-[200px] truncate">
+              <span className="max-w-[180px] truncate">
                 {gh.loadingRepos
                   ? 'Loading repos...'
                   : gh.selectedRepo
@@ -141,7 +141,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
             </button>
 
             {repoDropdownOpen && (
-              <div className="squircle absolute right-0 top-full z-50 mt-2 w-88 border border-[#CFE4D8] bg-white p-3 shadow-[0_16px_40px_-10px_rgba(6,78,59,0.2)]">
+              <div className="squircle absolute right-0 top-full z-50 mt-2 w-88 max-w-[calc(100vw-2rem)] border border-[#CFE4D8] bg-white p-3 shadow-[0_16px_40px_-10px_rgba(6,78,59,0.2)]">
                 <div className="relative mb-2.5">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#648071]" />
                   <input
@@ -211,11 +211,11 @@ export const GitHubRepoConnectBar: React.FC = () => {
                   setBranchDropdownOpen((v) => !v);
                   setRepoDropdownOpen(false);
                 }}
-                className="squircle-sm inline-flex items-center gap-1.5 border border-[#CBD5E1] bg-white px-3 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
+                className="squircle-btn inline-flex min-h-[40px] items-center gap-1.5 border border-[#CBD5E1] bg-white px-3 py-2 text-sm font-semibold text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
               >
-                <GitBranch className="h-4 w-4 text-[#059669]" />
-                <span>{gh.selectedBranch}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#527362]" />
+                <GitBranch className="h-4 w-4 shrink-0 text-[#059669]" />
+                <span className="max-w-[120px] truncate">{gh.selectedBranch}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#527362]" />
               </button>
 
               {branchDropdownOpen && (
@@ -262,7 +262,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
                     refreshRepoTree(gh.selectedRepo, gh.selectedBranch, gh.token);
                   }
                 }}
-                className="squircle-sm inline-flex items-center gap-1.5 border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm font-semibold text-[#065F46] transition hover:border-[#10B981] hover:bg-[#DCFCE7]"
+                className="squircle-btn inline-flex min-h-[40px] items-center gap-1.5 border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm font-semibold text-[#065F46] transition hover:border-[#10B981] hover:bg-[#DCFCE7]"
               >
                 <RefreshCw
                   className={`h-4 w-4 text-[#059669] ${
@@ -279,7 +279,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
             <button
               type="button"
               onClick={disconnectGitHub}
-              className="squircle-sm inline-flex items-center gap-1 border border-[#E2E8F0] bg-white p-2 text-sm font-medium text-[#527362] transition hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+              className="squircle-btn inline-flex min-h-[40px] w-10 items-center justify-center border border-[#E2E8F0] bg-white p-2 text-sm font-medium text-[#527362] transition hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -290,7 +290,7 @@ export const GitHubRepoConnectBar: React.FC = () => {
       {/* Clean Readable Notification Card */}
       {(gh.authNotice || gh.error) && !showSetupInfo && (
         <div
-          className={`squircle absolute right-0 top-full z-50 mt-2.5 w-88 border p-4 shadow-[0_16px_40px_-10px_rgba(6,78,59,0.22)] sm:w-96 ${
+          className={`squircle absolute right-0 top-full z-50 mt-2.5 w-88 max-w-[calc(100vw-2rem)] border p-4 shadow-[0_16px_40px_-10px_rgba(6,78,59,0.22)] sm:w-96 ${
             gh.error
               ? 'border-[#FECACA] bg-white text-[#0F1F18]'
               : 'border-[#A7F3D0] bg-white text-[#0F1F18]'

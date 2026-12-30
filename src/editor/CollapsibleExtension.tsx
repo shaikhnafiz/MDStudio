@@ -38,12 +38,12 @@ const CollapsibleNodeView: React.FC<NodeViewProps> = ({
           title={expandedInEditor ? 'Collapse in editor' : 'Expand in editor'}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setExpandedInEditor((v) => !v)}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#059669] transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#059669] transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
         >
           {expandedInEditor ? (
-            <ChevronDown className="h-4 w-4" />
+            <ChevronDown className="h-[18px] w-[18px]" />
           ) : (
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-[18px] w-[18px]" />
           )}
         </button>
 
@@ -62,16 +62,16 @@ const CollapsibleNodeView: React.FC<NodeViewProps> = ({
           title="Whether this section starts open on GitHub"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => updateAttributes({ openByDefault: !openByDefault })}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold transition ${
             openByDefault
               ? 'border-[#10B981] bg-[#ECFDF5] text-[#065F46]'
-              : 'border-[#CBD5E1] bg-white text-[#475569] hover:border-[#10B981] hover:text-[#065F46]'
+              : 'border-[#CBD5E1] bg-white text-[#475569] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
           }`}
         >
           {openByDefault ? (
-            <Eye className="h-3.5 w-3.5 text-[#059669]" />
+            <Eye className="h-4 w-4 text-[#059669]" />
           ) : (
-            <EyeOff className="h-3.5 w-3.5" />
+            <EyeOff className="h-4 w-4" />
           )}
           <span>{openByDefault ? 'Default: Open' : 'Default: Closed'}</span>
         </button>
@@ -79,11 +79,12 @@ const CollapsibleNodeView: React.FC<NodeViewProps> = ({
         <button
           type="button"
           title="Delete collapsible section"
+          aria-label="Delete collapsible section"
           onMouseDown={(e) => e.preventDefault()}
           onClick={deleteNode}
-          className="shrink-0 rounded-lg p-1.5 text-[#DC2626] transition hover:bg-[#FEE2E2]"
+          className="section-delete-btn shrink-0"
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 className="h-[22px] w-[22px]" />
         </button>
       </div>
 

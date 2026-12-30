@@ -55,7 +55,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`squircle-sm flex w-full items-center justify-between gap-2 border border-[#CFE4D8] bg-[#F8FCFA] text-left text-[#0F1F18] transition hover:border-[#10B981] hover:bg-white focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 ${
+        className={`squircle-sm flex w-full items-center justify-between gap-2 border border-[#CBD5E1] bg-[#F8FAFC] text-left text-[#0F172A] transition hover:border-[#10B981] hover:bg-white focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 ${
           compact ? 'px-3 py-2 text-sm' : 'px-3.5 py-2.5 text-[15px]'
         }`}
       >

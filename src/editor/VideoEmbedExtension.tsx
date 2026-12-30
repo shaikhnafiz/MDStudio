@@ -132,15 +132,13 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
       }`}
     >
       {/* Mode & Alignment Toolbar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2E8F0] pb-3 pt-0.5">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2E8F0] pb-3.5 pt-0.5">
+        <div className="section-toggle-track inline-flex flex-wrap items-center gap-0.5 rounded-xl p-1">
           <button
             type="button"
             onClick={() => updateAttributes({ mode: 'youtube' })}
-            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-              mode === 'youtube'
-                ? 'border-[#059669] bg-[#059669] text-white'
-                : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
+            className={`section-toggle-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold ${
+              mode === 'youtube' ? 'is-active' : ''
             }`}
           >
             <Play className="h-4 w-4" />
@@ -150,10 +148,8 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
           <button
             type="button"
             onClick={() => updateAttributes({ mode: 'autoplay' })}
-            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-              mode === 'autoplay'
-                ? 'border-[#059669] bg-[#059669] text-white'
-                : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
+            className={`section-toggle-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold ${
+              mode === 'autoplay' ? 'is-active' : ''
             }`}
           >
             <Repeat className="h-4 w-4" />
@@ -163,10 +159,8 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
           <button
             type="button"
             onClick={() => updateAttributes({ mode: 'github-mp4' })}
-            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-              mode === 'github-mp4'
-                ? 'border-[#059669] bg-[#059669] text-white'
-                : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
+            className={`section-toggle-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold ${
+              mode === 'github-mp4' ? 'is-active' : ''
             }`}
           >
             <Film className="h-4 w-4" />
@@ -174,11 +168,11 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {mode !== 'github-mp4' && (
             <>
-              <div className="flex items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5">
-                <span className="text-xs font-semibold text-[#334155]">Width</span>
+              <div className="flex h-11 items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3">
+                <span className="text-[13px] font-semibold text-[#334155]">Width</span>
                 <input
                   type="range"
                   min={1}
@@ -192,29 +186,31 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
                   }}
                   className="md-slider w-24 sm:w-28"
                 />
-                <span className="font-code w-10 text-right text-xs font-bold tabular-nums text-[#0F172A]">
+                <span className="font-code w-11 text-right text-[13px] font-bold tabular-nums text-[#0F172A]">
                   {numericWidth}%
                 </span>
               </div>
 
-              <div className="flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white p-1">
+              <div className="section-toggle-track inline-flex items-center gap-0.5 rounded-xl p-1">
                 <button
                   type="button"
+                  aria-label="Align Left"
                   onClick={() => updateAttributes({ align: 'left' })}
-                  className={`rounded-md p-1.5 transition ${
-                    align === 'left' ? 'bg-[#059669] text-white' : 'text-[#0F172A] hover:bg-[#ECFDF5]'
+                  className={`section-toggle-btn flex h-9 w-9 items-center justify-center rounded-lg ${
+                    align === 'left' ? 'is-active' : ''
                   }`}
                 >
-                  <AlignLeft className="h-4 w-4" />
+                  <AlignLeft className="h-[18px] w-[18px]" />
                 </button>
                 <button
                   type="button"
+                  aria-label="Align Center"
                   onClick={() => updateAttributes({ align: 'center' })}
-                  className={`rounded-md p-1.5 transition ${
-                    align === 'center' ? 'bg-[#059669] text-white' : 'text-[#0F172A] hover:bg-[#ECFDF5]'
+                  className={`section-toggle-btn flex h-9 w-9 items-center justify-center rounded-lg ${
+                    align === 'center' ? 'is-active' : ''
                   }`}
                 >
-                  <AlignCenter className="h-4 w-4" />
+                  <AlignCenter className="h-[18px] w-[18px]" />
                 </button>
               </div>
             </>
@@ -223,10 +219,11 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
           <CustomTooltip label="Remove Video Block">
             <button
               type="button"
+              aria-label="Remove Video Block"
               onClick={deleteNode}
-              className="rounded-lg p-1.5 text-[#DC2626] hover:bg-[#FEF2F2]"
+              className="section-delete-btn shrink-0"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-[22px] w-[22px]" />
             </button>
           </CustomTooltip>
         </div>

@@ -270,55 +270,64 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
   });
 
   const inputCls =
-    'squircle-sm w-full border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-[15px] text-[#0F172A] placeholder:text-[#64748B] transition focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20';
+    'squircle-sm w-full border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-[15px] text-[#0F172A] placeholder:text-[#64748B] transition hover:border-[#94A3B8] focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20';
 
   return (
-    <div className="squircle border border-[#CBD5E1] bg-white p-5">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="font-editorial text-xl font-bold text-[#0F172A]">
-          Shield Builder
-        </h2>
+    <div className="rounded-2xl border border-[#CBD5E1] bg-white">
+      {/* Studio-Matched Top Panel Header */}
+      <div className="rounded-t-2xl border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3.5">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="font-editorial text-lg font-bold tracking-tight text-[#0F172A]">
+            Shield Builder
+          </h2>
+        </div>
+
+        {/* Segmented Mode Tabs matching Write | Code | Preview */}
+        <div
+          role="tablist"
+          aria-label="Shield builder mode"
+          className="section-toggle-track squircle-track grid grid-cols-3 gap-1 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'custom'}
+            onClick={() => setTab('custom')}
+            className={`section-toggle-btn squircle-segment flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold ${
+              tab === 'custom' ? 'is-active' : ''
+            }`}
+          >
+            <Wand2 className={`h-4 w-4 ${tab === 'custom' ? 'text-white' : 'text-[#059669]'}`} />
+            Custom
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'dynamic'}
+            onClick={() => setTab('dynamic')}
+            className={`section-toggle-btn squircle-segment flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold ${
+              tab === 'dynamic' ? 'is-active' : ''
+            }`}
+          >
+            <Activity className={`h-4 w-4 ${tab === 'dynamic' ? 'text-white' : 'text-[#059669]'}`} />
+            Dynamic
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'presets'}
+            onClick={() => setTab('presets')}
+            className={`section-toggle-btn squircle-segment flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold ${
+              tab === 'presets' ? 'is-active' : ''
+            }`}
+          >
+            <Layers className={`h-4 w-4 ${tab === 'presets' ? 'text-white' : 'text-[#059669]'}`} />
+            Presets
+          </button>
+        </div>
       </div>
 
-      {/* Modern Segmented Mode Tabs (Balanced Larger Size) */}
-      <div className="squircle mb-4 grid grid-cols-3 gap-1.5 bg-[#ECFDF5] p-1.5">
-        <button
-          type="button"
-          onClick={() => setTab('custom')}
-          className={`squircle-sm flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold transition ${
-            tab === 'custom'
-              ? 'border border-[#10B981]/40 bg-white text-[#065F46]'
-              : 'text-[#334155] hover:bg-white/70 hover:text-[#065F46]'
-          }`}
-        >
-          <Wand2 className="h-4 w-4 text-[#059669]" />
-          Custom
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('dynamic')}
-          className={`squircle-sm flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold transition ${
-            tab === 'dynamic'
-              ? 'border border-[#10B981]/40 bg-white text-[#065F46]'
-              : 'text-[#334155] hover:bg-white/70 hover:text-[#065F46]'
-          }`}
-        >
-          <Activity className="h-4 w-4 text-[#059669]" />
-          Dynamic
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('presets')}
-          className={`squircle-sm flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold transition ${
-            tab === 'presets'
-              ? 'border border-[#10B981]/40 bg-white text-[#065F46]'
-              : 'text-[#334155] hover:bg-white/70 hover:text-[#065F46]'
-          }`}
-        >
-          <Layers className="h-4 w-4 text-[#059669]" />
-          Presets
-        </button>
-      </div>
+      <div className="p-5">
 
       {/* TAB 1: CUSTOM SHIELD */}
       {tab === 'custom' && (
@@ -382,25 +391,25 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
           </div>
 
           {/* Collapsible Advanced Options */}
-          <div>
+          <div className="squircle-sm border border-[#E2E8F0] bg-[#F8FAFC]/70">
             <button
               type="button"
               onClick={() => setShowCustomAdvanced((s) => !s)}
-              className="squircle-sm flex w-full items-center justify-between px-2.5 py-2 text-sm font-semibold text-[#1E293B] transition hover:bg-[#ECFDF5] hover:text-[#065F46]"
+              className="squircle-sm flex w-full items-center justify-between px-3.5 py-2.5 text-sm font-semibold text-[#1E293B] transition hover:bg-[#ECFDF5]/70 hover:text-[#065F46]"
             >
               <span className="flex items-center gap-2">
                 <SlidersHorizontal className="h-4 w-4 text-[#059669]" />
                 Customize BG, Icon Color &amp; Link
               </span>
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${
-                  showCustomAdvanced ? 'rotate-180' : ''
+                className={`h-4 w-4 text-[#64748B] transition-transform ${
+                  showCustomAdvanced ? 'rotate-180 text-[#059669]' : ''
                 }`}
               />
             </button>
 
             {showCustomAdvanced && (
-              <div className="mt-2.5 space-y-3 border-t border-[#E2E8F0] pt-3">
+              <div className="space-y-3 border-t border-[#E2E8F0] bg-white p-3.5 rounded-b-xl">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1.5 block text-sm font-semibold text-[#0F172A]">
@@ -431,9 +440,12 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
             )}
           </div>
 
-          {/* Clean Centered Preview with Breathing Space & Thin Dashed Border */}
-          <div className="space-y-3.5 pt-2">
-            <div className="my-1 flex items-center justify-center rounded-xl border border-dashed border-[#A7F3D0] bg-[#F8FAFC] px-4 py-5">
+          {/* Clean Centered Preview with Breathing Space & Subtle Frame */}
+          <div className="space-y-3 pt-1">
+            <div className="squircle relative flex min-h-[76px] items-center justify-center border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-5">
+              <span className="absolute left-3 top-2 text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
+                Preview
+              </span>
               <img src={customPreviewUrl} alt="Shield preview" className="max-h-10" />
             </div>
 
@@ -443,7 +455,7 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
 
             <button
               type="submit"
-              className="squircle-sm flex w-full items-center justify-center gap-2 bg-[#059669] px-4 py-3 text-[15px] font-semibold text-white transition hover:bg-[#047857] active:scale-[0.99]"
+              className="squircle-btn flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#059669] px-4 py-2.5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(5,150,105,0.25)] transition hover:bg-[#047857] active:scale-[0.99]"
             >
               <Plus className="h-4 w-4" />
               Add Shield
@@ -553,25 +565,25 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
           )}
 
           {/* Collapsible Optional Fields */}
-          <div>
+          <div className="squircle-sm border border-[#E2E8F0] bg-[#F8FAFC]/70">
             <button
               type="button"
               onClick={() => setShowDynamicAdvanced((s) => !s)}
-              className="squircle-sm flex w-full items-center justify-between px-2.5 py-2 text-sm font-semibold text-[#1E293B] transition hover:bg-[#ECFDF5] hover:text-[#065F46]"
+              className="squircle-sm flex w-full items-center justify-between px-3.5 py-2.5 text-sm font-semibold text-[#1E293B] transition hover:bg-[#ECFDF5]/70 hover:text-[#065F46]"
             >
               <span className="flex items-center gap-2">
                 <SlidersHorizontal className="h-4 w-4 text-[#059669]" />
                 Optional (Custom Label &amp; Link)
               </span>
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${
-                  showDynamicAdvanced ? 'rotate-180' : ''
+                className={`h-4 w-4 text-[#64748B] transition-transform ${
+                  showDynamicAdvanced ? 'rotate-180 text-[#059669]' : ''
                 }`}
               />
             </button>
 
             {showDynamicAdvanced && (
-              <div className="mt-2.5 space-y-3 border-t border-[#E2E8F0] pt-3">
+              <div className="space-y-3 rounded-b-xl border-t border-[#E2E8F0] bg-white p-3.5">
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-[#0F172A]">
                     Custom Label
@@ -600,8 +612,11 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
             )}
           </div>
 
-          <div className="space-y-3.5 pt-2">
-            <div className="my-1 flex items-center justify-center rounded-xl border border-dashed border-[#A7F3D0] bg-[#F8FAFC] px-4 py-5">
+          <div className="space-y-3 pt-1">
+            <div className="squircle relative flex min-h-[76px] items-center justify-center border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-5">
+              <span className="absolute left-3 top-2 text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
+                Preview
+              </span>
               <img src={dynamicPreviewUrl} alt="Dynamic preview" className="max-h-10" />
             </div>
 
@@ -611,7 +626,7 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
 
             <button
               type="submit"
-              className="squircle-sm flex w-full items-center justify-center gap-2 bg-[#059669] px-4 py-3 text-[15px] font-semibold text-white transition hover:bg-[#047857] active:scale-[0.99]"
+              className="squircle-btn flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#059669] px-4 py-2.5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(5,150,105,0.25)] transition hover:bg-[#047857] active:scale-[0.99]"
             >
               <Plus className="h-4 w-4" />
               Add Shield
@@ -649,9 +664,9 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
                 key={cat}
                 type="button"
                 onClick={() => setPresetCategory(cat)}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                className={`squircle-segment border px-3 py-1.5 text-xs font-semibold transition ${
                   presetCategory === cat
-                    ? 'border-[#059669] bg-[#059669] text-white'
+                    ? 'border-[#059669] bg-[#059669] text-white shadow-[0_1px_2px_rgba(5,150,105,0.2)]'
                     : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
                 }`}
               >
@@ -697,6 +712,7 @@ export const ShieldBuilderPanel: React.FC<ShieldBuilderPanelProps> = ({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

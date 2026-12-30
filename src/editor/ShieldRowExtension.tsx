@@ -747,91 +747,89 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
     >
       {/* Floating Toolbar */}
       <div
-        className={`absolute -top-10 left-1/2 z-30 -translate-x-1/2 transition-opacity ${
+        className={`absolute -top-12 left-1/2 z-30 -translate-x-1/2 transition-opacity ${
           selected || editingDraft
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100'
         }`}
       >
-        <div className="squircle inline-flex items-center gap-1 border border-[#CFE4D8] bg-white px-2.5 py-1 shadow-[0_8px_22px_-4px_rgba(6,78,59,0.16)]">
+        <div className="squircle inline-flex items-center gap-1.5 border border-[#CFE4D8] bg-white px-3 py-1.5 shadow-[0_8px_22px_-4px_rgba(6,78,59,0.16)]">
           <CustomTooltip label="Drag All Shields Anywhere (Scroll wheel supported)">
             <div
               data-shield-drag-handle="true"
               onPointerDown={handlePointerStartSectionDrag}
-              className="squircle-sm flex cursor-grab items-center gap-1 whitespace-nowrap px-2.5 py-1 text-xs font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B] active:cursor-grabbing"
+              className="squircle-sm flex cursor-grab items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-[13px] font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B] active:cursor-grabbing"
             >
-              <GripVertical className="h-4 w-4 text-[#059669]" />
+              <GripVertical className="h-[17px] w-[17px] text-[#059669]" />
               Drag All
             </div>
           </CustomTooltip>
 
-          <span className="mx-0.5 h-4 w-px bg-[#DCEBE2]" />
+          <span className="h-5 w-px bg-[#DCEBE2]" />
 
-          <CustomTooltip label="Align Left">
-            <button
-              type="button"
-              onClick={() => updateAttributes({ align: 'left' })}
-              className={`rounded-lg p-1.5 transition ${
-                align === 'left'
-                  ? 'bg-[#059669] text-white'
-                  : 'text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#065F46]'
-              }`}
-            >
-              <AlignLeft className="h-4 w-4" />
-            </button>
-          </CustomTooltip>
+          <div className="section-toggle-track inline-flex items-center gap-0.5 rounded-xl p-1">
+            <CustomTooltip label="Align Left">
+              <button
+                type="button"
+                aria-label="Align Left"
+                onClick={() => updateAttributes({ align: 'left' })}
+                className={`section-toggle-btn flex h-8 w-8 items-center justify-center rounded-lg ${
+                  align === 'left' ? 'is-active' : ''
+                }`}
+              >
+                <AlignLeft className="h-[18px] w-[18px]" />
+              </button>
+            </CustomTooltip>
 
-          <CustomTooltip label="Align Center">
-            <button
-              type="button"
-              onClick={() => updateAttributes({ align: 'center' })}
-              className={`rounded-lg p-1.5 transition ${
-                align === 'center'
-                  ? 'bg-[#059669] text-white'
-                  : 'text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#065F46]'
-              }`}
-            >
-              <AlignCenter className="h-4 w-4" />
-            </button>
-          </CustomTooltip>
+            <CustomTooltip label="Align Center">
+              <button
+                type="button"
+                aria-label="Align Center"
+                onClick={() => updateAttributes({ align: 'center' })}
+                className={`section-toggle-btn flex h-8 w-8 items-center justify-center rounded-lg ${
+                  align === 'center' ? 'is-active' : ''
+                }`}
+              >
+                <AlignCenter className="h-[18px] w-[18px]" />
+              </button>
+            </CustomTooltip>
 
-          <CustomTooltip label="Align Right">
-            <button
-              type="button"
-              onClick={() => updateAttributes({ align: 'right' })}
-              className={`rounded-lg p-1.5 transition ${
-                align === 'right'
-                  ? 'bg-[#059669] text-white'
-                  : 'text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#065F46]'
-              }`}
-            >
-              <AlignRight className="h-4 w-4" />
-            </button>
-          </CustomTooltip>
+            <CustomTooltip label="Align Right">
+              <button
+                type="button"
+                aria-label="Align Right"
+                onClick={() => updateAttributes({ align: 'right' })}
+                className={`section-toggle-btn flex h-8 w-8 items-center justify-center rounded-lg ${
+                  align === 'right' ? 'is-active' : ''
+                }`}
+              >
+                <AlignRight className="h-[18px] w-[18px]" />
+              </button>
+            </CustomTooltip>
 
-          <CustomTooltip label="Vertical List (Stack)">
-            <button
-              type="button"
-              onClick={() => updateAttributes({ align: 'stack' })}
-              className={`rounded-lg p-1.5 transition ${
-                align === 'stack'
-                  ? 'bg-[#059669] text-white'
-                  : 'text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#065F46]'
-              }`}
-            >
-              <List className="h-4 w-4" />
-            </button>
-          </CustomTooltip>
+            <CustomTooltip label="Vertical List (Stack)">
+              <button
+                type="button"
+                aria-label="Vertical List (Stack)"
+                onClick={() => updateAttributes({ align: 'stack' })}
+                className={`section-toggle-btn flex h-8 w-8 items-center justify-center rounded-lg ${
+                  align === 'stack' ? 'is-active' : ''
+                }`}
+              >
+                <List className="h-[18px] w-[18px]" />
+              </button>
+            </CustomTooltip>
+          </div>
 
-          <span className="mx-1 h-4 w-px bg-[#DCEBE2]" />
+          <span className="h-5 w-px bg-[#DCEBE2]" />
 
           <CustomTooltip label="Add Row Break Below">
             <button
               type="button"
               onClick={addBreak}
-              className="squircle-sm flex items-center gap-1 whitespace-nowrap px-2.5 py-1 text-xs font-semibold text-[#065F46] transition hover:bg-[#DCFCE7]"
+              className="squircle-sm flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-[13px] font-semibold text-[#065F46] transition hover:bg-[#DCFCE7]"
             >
-              <CornerDownLeft className="h-4 w-4 text-[#059669]" />
+              <CornerDownLeft className="h-[17px] w-[17px] text-[#059669]" />
               Row Break
             </button>
           </CustomTooltip>

@@ -124,7 +124,7 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`squircle-sm flex shrink-0 items-center justify-center border border-[#CFE4D8] bg-white p-1 shadow-2xs transition hover:border-[#10B981] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 ${
+        className={`squircle-sm flex shrink-0 items-center justify-center border border-[#CBD5E1] bg-white p-1 shadow-2xs transition hover:border-[#10B981] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 ${
           compact ? 'h-9 w-9' : 'h-11 w-11'
         }`}
       >
@@ -139,7 +139,7 @@ export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({
         value={raw}
         onChange={(e) => onChange(e.target.value.replace(/^#/, ''))}
         placeholder="65a30d"
-        className={`squircle-sm w-full border border-[#CFE4D8] bg-[#F8FCFA] text-[#0F1F18] placeholder:text-[#84A393] transition focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 ${
+        className={`squircle-sm w-full border border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] placeholder:text-[#64748B] transition hover:border-[#94A3B8] focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 ${
           compact ? 'px-3 py-2 text-sm' : 'px-3.5 py-2.5 text-[15px]'
         }`}
       />

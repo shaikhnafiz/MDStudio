@@ -110,40 +110,44 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
           : 'border-[#CBD5E1] bg-[#F8FAFC]'
       }`}
     >
-      {/* Clean Single-Line Grid Toolbar (Full Crisp Borders, Unclipped) */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3 pt-0.5">
-        <div className="flex shrink-0 items-center gap-1.5">
+      {/* Clean Single-Line Grid Toolbar (Flat Segmented Toggles, Placeholder-Free Switch & Lift Delete) */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2E8F0] pb-3.5 pt-0.5">
+        <div
+          role="group"
+          aria-label="Image grid layout"
+          className="section-toggle-track inline-flex shrink-0 items-center gap-0.5 rounded-xl p-1"
+        >
           {(
             [
-              { id: '1-col', label: '1 Image', tip: '1 Full Image', icon: Square },
-              { id: '2-col', label: '2-Col', tip: '2 Side-by-Side', icon: Columns2 },
-              { id: '3-col', label: '3-Col', tip: '3 Columns', icon: Columns3 },
-              { id: '2x2', label: '2×2', tip: '2×2 Grid', icon: Grid2x2 },
+              { id: '1-col', tip: '1 Full Image', icon: Square },
+              { id: '2-col', tip: '2 Side-by-Side', icon: Columns2 },
+              { id: '3-col', tip: '3 Columns', icon: Columns3 },
+              { id: '2x2', tip: '2×2 Grid', icon: Grid2x2 },
             ] as const
           ).map((opt) => {
             const Icon = opt.icon;
+            const active = layout === opt.id;
             return (
               <CustomTooltip key={opt.id} label={opt.tip}>
                 <button
                   type="button"
+                  aria-label={opt.tip}
+                  aria-pressed={active}
                   onClick={() => handleLayoutChange(opt.id)}
-                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
-                    layout === opt.id
-                      ? 'border-[#059669] bg-[#DCFCE7] text-[#064E3B]'
-                      : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
+                  className={`section-toggle-btn flex h-9 w-10 shrink-0 items-center justify-center rounded-lg ${
+                    active ? 'is-active' : ''
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  {opt.label}
+                  <Icon className="h-5 w-5" />
                 </button>
               </CustomTooltip>
             );
           })}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="flex shrink-0 items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5">
-            <span className="text-xs font-semibold text-[#334155]">Width</span>
+        <div className="flex shrink-0 items-center gap-4">
+          <div className="flex h-11 shrink-0 items-center gap-2.5 rounded-xl border border-[#CBD5E1] bg-white px-3.5">
+            <span className="text-sm font-semibold text-[#334155]">Width</span>
             <input
               type="range"
               min={1}
@@ -157,7 +161,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
               }}
               className="md-slider w-24 sm:w-28"
             />
-            <span className="font-code w-10 text-right text-xs font-bold tabular-nums text-[#0F172A]">
+            <span className="font-code w-11 text-right text-sm font-bold tabular-nums text-[#0F172A]">
               {numericWidth}%
             </span>
           </div>
@@ -167,29 +171,34 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
             role="switch"
             aria-checked={showCaptions}
             onClick={() => updateAttributes({ showCaptions: !showCaptions })}
-            className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-1 text-xs font-semibold text-[#0F172A] transition hover:bg-[#ECFDF5] hover:text-[#065F46]"
+            className="group/switch inline-flex shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap bg-transparent p-0 text-[15px] font-semibold text-[#0F172A] select-none focus:outline-none"
           >
             <span
-              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                showCaptions ? 'bg-[#059669]' : 'bg-[#CBD5E1]'
+              className={`relative inline-flex h-7 w-[54px] shrink-0 items-center rounded-full shadow-inner transition-colors duration-200 ${
+                showCaptions
+                  ? 'bg-gradient-to-b from-[#10B981] to-[#059669] ring-1 ring-[#047857]/40'
+                  : 'bg-[#CBD5E1] ring-1 ring-[#94A3B8]/40'
               }`}
             >
               <span
-                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                  showCaptions ? 'translate-x-4.5' : 'translate-x-1'
+                className={`inline-block h-[22px] w-[22px] transform rounded-full bg-white shadow-[0_2px_4px_rgba(15,23,42,0.22)] transition-transform duration-200 group-hover/switch:scale-105 ${
+                  showCaptions ? 'translate-x-[29px]' : 'translate-x-[3px]'
                 }`}
               />
             </span>
-            <span>Captions</span>
+            <span className="transition-colors group-hover/switch:text-[#065F46]">
+              Captions
+            </span>
           </button>
 
           <CustomTooltip label="Remove Image Grid">
             <button
               type="button"
+              aria-label="Remove Image Grid"
               onClick={deleteNode}
-              className="shrink-0 rounded-lg p-1.5 text-[#DC2626] hover:bg-[#FEF2F2]"
+              className="section-delete-btn shrink-0"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-[22px] w-[22px]" />
             </button>
           </CustomTooltip>
         </div>

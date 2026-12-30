@@ -92,19 +92,20 @@ const CalloutNodeView: React.FC<NodeViewProps> = ({
         data-callout-controls="true"
         className="mb-1.5 flex items-center justify-between gap-2 select-none"
       >
-        <div className={`inline-flex items-center gap-1.5 text-sm font-bold ${meta.textCls}`}>
-          <ActiveIcon className="h-4 w-4 shrink-0" />
+        <div className={`inline-flex items-center gap-2 text-[15px] font-bold ${meta.textCls}`}>
+          <ActiveIcon className="h-[18px] w-[18px] shrink-0" />
           <span>{meta.label}</span>
         </div>
 
         <button
           type="button"
           title="Delete callout"
+          aria-label="Delete callout"
           onMouseDown={(e) => e.preventDefault()}
           onClick={deleteNode}
-          className="rounded-md p-1 text-[#DC2626] opacity-75 transition hover:bg-[#FEE2E2] hover:opacity-100"
+          className="section-delete-btn shrink-0"
         >
-          <Trash2 className="h-3.5 w-3.5" />
+          <Trash2 className="h-[20px] w-[20px]" />
         </button>
       </div>
 

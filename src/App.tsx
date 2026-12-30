@@ -13,6 +13,8 @@ export function App() {
   const [align] = useState<Alignment>('center');
   const [format] = useState<CodeFormat>('markdown');
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+  const [isBuilderAnimating, setIsBuilderAnimating] = useState(false);
+  const builderAnimTimerRef = useRef<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [starCount, setStarCount] = useState<number | string | null>(() => {
     try {
@@ -259,6 +261,15 @@ export function App() {
   };
 
   const handleToggleBuilder = useCallback(() => {
+    setIsBuilderAnimating(true);
+    if (builderAnimTimerRef.current !== null) {
+      window.clearTimeout(builderAnimTimerRef.current);
+    }
+    builderAnimTimerRef.current = window.setTimeout(() => {
+      setIsBuilderAnimating(false);
+      builderAnimTimerRef.current = null;
+    }, 380);
+
     setIsBuilderOpen((prev) => {
       const next = !prev;
       if (next && typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -268,59 +279,80 @@ export function App() {
     });
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (builderAnimTimerRef.current !== null) {
+        window.clearTimeout(builderAnimTimerRef.current);
+      }
+    };
+  }, []);
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
       <header className="relative z-50 border-b border-[#E2E8F0] bg-white">
-        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-5 py-3 sm:px-7">
-          <a
-            href="/"
-            aria-label="MDStudio Home"
-            className="inline-flex items-center transition hover:opacity-90"
+        <div className="mx-auto max-w-[1680px] px-5 py-3 sm:px-7">
+          <div
+            className={`mx-auto flex w-full flex-wrap items-center justify-between gap-3 transition-[max-width,padding] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isBuilderOpen ? 'max-w-[1624px] pl-0' : 'max-w-[1076px] pl-9'
+            }`}
           >
-            <img
-              src={websiteHeaderLogo}
-              alt="MDStudio"
-              className="h-9 w-auto select-none sm:h-10"
-              draggable={false}
-            />
-          </a>
-
-          <div className="flex flex-wrap items-center gap-2.5">
             <a
-              href="https://github.com/shaikhnafiz/MDStudio"
-              target="_blank"
-              rel="noreferrer"
-              className="squircle-sm inline-flex items-center gap-2.5 border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
+              href="/"
+              aria-label="MDStudio Home"
+              className="inline-flex shrink-0 items-center transition hover:opacity-90"
             >
-              <span className="inline-flex items-center gap-1.5">
-                <Star className="h-4 w-4 shrink-0 fill-[#84CC16] text-[#65A30D]" />
-                <span>Star</span>
-              </span>
-              {starCount !== null && (
-                <span className="border-l border-[#E2E8F0] pl-2.5 text-sm font-semibold tabular-nums text-[#059669]">
-                  {starCount}
-                </span>
-              )}
+              <img
+                src={websiteHeaderLogo}
+                alt="MDStudio"
+                className="h-9 w-auto select-none sm:h-10"
+                draggable={false}
+              />
             </a>
 
-            <GitHubRepoConnectBar />
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <a
+                href="https://github.com/shaikhnafiz/MDStudio"
+                target="_blank"
+                rel="noreferrer"
+                className="squircle-btn inline-flex min-h-[40px] shrink-0 items-center gap-2 border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Star className="h-4 w-4 shrink-0 fill-[#84CC16] text-[#65A30D]" />
+                  <span>Star</span>
+                </span>
+                {starCount !== null && (
+                  <span className="border-l border-[#E2E8F0] pl-2 text-sm font-semibold tabular-nums text-[#059669]">
+                    {starCount}
+                  </span>
+                )}
+              </a>
+
+              <GitHubRepoConnectBar />
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-[1680px] flex-1 grid-cols-1 gap-5 px-5 py-5 sm:px-7 lg:grid-cols-12">
-        {isBuilderOpen && (
-          <aside
-            aria-label="GitHub Shield Builder"
-            className="lg:sticky lg:top-5 lg:col-span-4 lg:self-start"
-          >
+      <main className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col items-center px-5 py-5 sm:px-7 lg:flex-row lg:items-start lg:justify-center">
+        <aside
+          aria-label="GitHub Shield Builder"
+          aria-hidden={!isBuilderOpen}
+          className={`transition-[width,margin,opacity,transform] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] lg:sticky lg:top-5 lg:shrink-0 lg:self-start ${
+            isBuilderOpen && !isBuilderAnimating ? 'overflow-visible' : 'overflow-hidden'
+          } ${
+            isBuilderOpen
+              ? 'mb-5 w-full max-w-[1076px] opacity-100 translate-x-0 lg:mb-0 lg:mr-5 lg:w-[380px] lg:max-w-none xl:w-[440px] 2xl:w-[528px]'
+              : 'pointer-events-none hidden lg:block lg:mr-0 lg:w-0 lg:-translate-x-5 lg:opacity-0'
+          }`}
+        >
+          <div className="w-full lg:w-[380px] xl:w-[440px] 2xl:w-[528px]">
             <ShieldBuilderPanel onAddShield={handleAddShield} />
-          </aside>
-        )}
+          </div>
+        </aside>
 
         <section
           aria-label="README.md Rich Text Editor and Preview"
-          className={`pl-9 ${isBuilderOpen ? 'lg:col-span-8' : 'lg:col-span-12'}`}
+          className="w-full min-w-0 max-w-[1076px] pl-9 transition-[width,max-width,transform] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
         >
           <MarkTextReadmeEditor
             onEditorReady={handleEditorReady}
