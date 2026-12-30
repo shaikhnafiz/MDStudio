@@ -479,7 +479,7 @@ function startShieldPointerDrag(
     window.removeEventListener('wheel', onWheel, true);
     window.removeEventListener('scroll', onScroll, true);
     window.removeEventListener('keydown', onKeyDown, true);
-    window.removeEventListener('blur', onCancel, true);
+    window.removeEventListener('blur', onWindowBlur);
     document.body.style.userSelect = prevUserSelect;
     document.body.style.cursor = prevCursor;
     activeShieldDrag = null;
@@ -539,6 +539,11 @@ function startShieldPointerDrag(
     cleanup();
   };
 
+  const onWindowBlur = (ev: FocusEvent) => {
+    if (ev.target !== window) return;
+    cleanup();
+  };
+
   const onKeyDown = (ev: KeyboardEvent) => {
     if (ev.key === 'Escape') {
       ev.preventDefault();
@@ -553,7 +558,7 @@ function startShieldPointerDrag(
   window.addEventListener('wheel', onWheel, { passive: false, capture: true });
   window.addEventListener('scroll', onScroll, true);
   window.addEventListener('keydown', onKeyDown, true);
-  window.addEventListener('blur', onCancel, true);
+  window.addEventListener('blur', onWindowBlur);
 }
 
 interface RowBucket {

@@ -357,6 +357,7 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
       if (isActive) return;
       isActive = true;
       suppressClickRef.current = true;
+      menuOpenRef.current = false;
       setMenuOpen(false);
       setAlertSubOpen(false);
       draggingBlockRef.current = dragBlock;
@@ -385,7 +386,7 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
       window.removeEventListener('wheel', onWheel, true);
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('blur', onBlur, true);
+      window.removeEventListener('blur', onBlur);
       document.body.style.userSelect = prevUserSelect;
       document.body.style.cursor = prevCursor;
       draggingBlockRef.current = null;
@@ -473,7 +474,26 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
       }
       editor.view.dispatch(tr);
       editor.view.dom.focus({ preventScroll: true });
-      setActiveBlock(null);
+      requestAnimationFrame(() => {
+        const container = containerRef.current;
+        if (!container) {
+          setActiveBlock(null);
+          return;
+        }
+        const cRect = container.getBoundingClientRect();
+        const relY = lastY - cRect.top;
+        const blocks = readTopBlocks();
+        setTotalBlocks(blocks.length);
+        const idx = blocks.findIndex(
+          (b) => relY >= b.top - 6 && relY <= b.bottom + 6
+        );
+        if (idx >= 0) {
+          setActiveBlock(blocks[idx]);
+          setActiveIdx(idx);
+        } else {
+          setActiveBlock(null);
+        }
+      });
     };
 
     const onPointerCancel = () => {
@@ -491,7 +511,8 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
       }
     };
 
-    const onBlur = () => {
+    const onBlur = (ev: FocusEvent) => {
+      if (ev.target !== window) return;
       const wasActive = isActive;
       cleanup();
       if (wasActive) resetClickSuppressionLater();
@@ -504,7 +525,7 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
     window.addEventListener('wheel', onWheel, { passive: false, capture: true });
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('blur', onBlur, true);
+    window.addEventListener('blur', onBlur);
   };
 
   const handleConvertBlock = (target: ConvertibleType, alertKind?: CalloutKind) => {
