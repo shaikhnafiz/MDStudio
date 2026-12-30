@@ -16,6 +16,7 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ChevronsUpDown,
   Code,
@@ -96,6 +97,8 @@ interface MarkTextReadmeEditorProps {
   trayItems: ShieldItem[];
   trayAlign: Alignment;
   trayFormat: CodeFormat;
+  shieldBuilderOpen?: boolean;
+  onToggleShieldBuilder?: () => void;
 }
 
 type ViewMode = 'write' | 'code' | 'preview';
@@ -131,6 +134,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   trayItems,
   trayAlign,
   trayFormat,
+  shieldBuilderOpen = false,
+  onToggleShieldBuilder,
 }) => {
   const [viewMode, setViewMode] = useState<ViewMode>('write');
   const [codeFlavor, setCodeFlavor] = useState<CodeFlavor>('markdown');
@@ -197,6 +202,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   const [slashRange, setSlashRange] = useState<{ from: number; to: number } | null>(null);
 
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const [toolbarHeight, setToolbarHeight] = useState(46);
   const writeCanvasRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -683,6 +690,23 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [slashOpen, editor, filteredSlashCommands, slashIndex, executeSlashCommand]);
+
+  useEffect(() => {
+    if (viewMode !== 'write') {
+      setToolbarHeight(0);
+      return;
+    }
+    const el = toolbarRef.current;
+    if (!el) return;
+    const update = () => {
+      setToolbarHeight(Math.ceil(el.getBoundingClientRect().height));
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [viewMode, editor]);
 
   const generatedHtml = useMemo(() => {
     const raw = marked.parse(markdownText, { async: false }) as string;
@@ -1203,7 +1227,10 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
 
       {/* Sticky Formatting Strip in Write Mode */}
       {viewMode === 'write' && editor && (
-        <div className="sticky top-0 z-30 flex flex-wrap items-center gap-0.5 border-b border-[#E2E8F0] bg-[#F8FAFC]/95 px-3 py-1.5 text-sm text-[#0F172A] shadow-xs backdrop-blur-sm sm:px-4">
+        <div
+          ref={toolbarRef}
+          className="sticky top-0 z-30 flex flex-wrap items-center gap-0.5 border-b border-[#E2E8F0] bg-[#F8FAFC]/95 px-3 py-1.5 text-sm text-[#0F172A] shadow-xs backdrop-blur-sm sm:px-4"
+        >
           {/* Undo / Redo */}
           <CustomTooltip label="Undo (Ctrl+Z)" position="bottom">
             <button
@@ -1990,6 +2017,58 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
         </div>
       )}
 
+      {/* Editor Body Area with Vertically Sticky Left Shield Builder Tab */}
+      <div className="relative flex flex-1 flex-col">
+        {onToggleShieldBuilder && (
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-30 w-0">
+            <div
+              className="sticky pt-3.5"
+              style={{ top: `${viewMode === 'write' ? toolbarHeight : 0}px` }}
+            >
+              <button
+                type="button"
+                onClick={onToggleShieldBuilder}
+                aria-expanded={shieldBuilderOpen}
+                aria-label={
+                  shieldBuilderOpen
+                    ? 'Close Shield Builder panel'
+                    : 'Open Shield Builder panel'
+                }
+                title={
+                  shieldBuilderOpen
+                    ? 'Click to close Shield Builder'
+                    : 'Click to open Shield Builder'
+                }
+                className={`shield-builder-tab pointer-events-auto relative -ml-[34px] flex w-[34px] cursor-pointer flex-col items-center gap-2 rounded-l-xl border border-r-0 px-1.5 py-3.5 text-white transition-all duration-200 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                  shieldBuilderOpen
+                    ? 'border-[#059669] bg-gradient-to-b from-[#064E3B] via-[#065F46] to-[#0F241A] shadow-[-4px_6px_16px_-4px_rgba(6,78,59,0.38)] hover:from-[#047857] hover:to-[#064E3B]'
+                    : 'border-[#10B981]/70 bg-gradient-to-b from-[#059669] via-[#047857] to-[#065F46] shadow-[-4px_6px_16px_-4px_rgba(5,150,105,0.35)] hover:from-[#10B981] hover:via-[#059669] hover:to-[#047857]'
+                }`}
+              >
+                <Shield
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    shieldBuilderOpen ? 'text-[#A3E635]' : 'text-[#A7F3D0]'
+                  }`}
+                />
+                <span
+                  className="text-[12px] font-bold tracking-[0.03em] whitespace-nowrap"
+                  style={{
+                    writingMode: 'vertical-rl',
+                    transform: 'rotate(180deg)',
+                  }}
+                >
+                  Shield Builder
+                </span>
+                {shieldBuilderOpen ? (
+                  <ChevronRight className="h-3 w-3 shrink-0 text-[#A3E635]/90" />
+                ) : (
+                  <ChevronLeft className="h-3 w-3 shrink-0 text-[#A7F3D0]/90" />
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
       {/* WRITE MODE (Clean Uninterrupted GitHub-Width Document Canvas) */}
       {viewMode === 'write' && (
         <div
@@ -2020,6 +2099,118 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           </div>
         </div>
       )}
+
+      {/* CODE MODE */}
+      {viewMode === 'code' && (
+        <div className="flex flex-1 flex-col">
+          <div className="flex items-center justify-between border-b border-[#DCEBE2] bg-[#F8FCFA] px-4 py-2.5">
+            <div className="squircle-sm inline-flex items-center bg-[#E6F4EC] p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setCodeFlavor('markdown')}
+                className={`squircle-sm px-3.5 py-1 transition ${
+                  codeFlavor === 'markdown'
+                    ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/20'
+                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
+                }`}
+              >
+                Markdown (.md)
+              </button>
+              <button
+                type="button"
+                onClick={() => setCodeFlavor('html')}
+                className={`squircle-sm px-3.5 py-1 transition ${
+                  codeFlavor === 'html'
+                    ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/20'
+                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
+                }`}
+              >
+                HTML
+              </button>
+            </div>
+            <span className="text-xs font-medium text-[#527362]">
+              {codeFlavor === 'markdown'
+                ? 'Editable Markdown source. Switching to Write syncs your document.'
+                : 'Generated HTML output'}
+            </span>
+          </div>
+
+          <div className="flex flex-1 bg-white">
+            <div className="font-code select-none border-r border-[#DCEBE2] bg-[#F4FAF6] px-3.5 py-5 text-right text-sm leading-7 text-[#648071]">
+              {Array.from(
+                {
+                  length:
+                    codeFlavor === 'markdown'
+                      ? codeLineCount
+                      : Math.max(1, generatedHtml.split('\n').length),
+                },
+                (_, idx) => (
+                  <div key={idx}>{idx + 1}</div>
+                )
+              )}
+            </div>
+
+            {codeFlavor === 'markdown' ? (
+              <textarea
+                value={markdownText}
+                onChange={(e) => handleCodeChange(e.target.value)}
+                spellCheck={false}
+                className="font-code min-h-[600px] w-full flex-1 resize-none bg-transparent p-5 text-[15px] leading-7 text-[#0F1F18] focus:outline-none"
+              />
+            ) : (
+              <textarea
+                readOnly
+                value={generatedHtml}
+                className="font-code min-h-[600px] w-full flex-1 resize-none bg-transparent p-5 text-[15px] leading-7 text-[#0F1F18] focus:outline-none"
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* PREVIEW MODE */}
+      {viewMode === 'preview' && (
+        <div className="flex flex-1 flex-col gap-3 bg-white p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-[#2E5240]">
+              GitHub README Preview (View Only)
+            </span>
+            <div className="squircle-sm inline-flex items-center bg-[#E6F4EC] p-1">
+              <button
+                type="button"
+                onClick={() => setPreviewTheme('light')}
+                className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition ${
+                  previewTheme === 'light'
+                    ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
+                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
+                }`}
+              >
+                <Sun className="h-3.5 w-3.5 text-[#059669]" />
+                Light
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewTheme('dark')}
+                className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition ${
+                  previewTheme === 'dark'
+                    ? 'bg-[#0F241A] text-white shadow-xs'
+                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
+                }`}
+              >
+                <Moon className="h-3.5 w-3.5 text-[#84CC16]" />
+                Dark
+              </button>
+            </div>
+          </div>
+
+          <MarkdownPreview
+            content={markdownText}
+            theme={previewTheme}
+            emptyMessage="Start writing in the Write tab to preview your README."
+          />
+        </div>
+      )}
+      </div>
 
       {/* FLOATING SLASH COMMAND MENU */}
       {viewMode === 'write' && slashOpen && filteredSlashCommands.length > 0 && (() => {
@@ -2161,117 +2352,6 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           </div>
         );
       })()}
-
-      {/* CODE MODE */}
-      {viewMode === 'code' && (
-        <div className="flex flex-1 flex-col">
-          <div className="flex items-center justify-between border-b border-[#DCEBE2] bg-[#F8FCFA] px-4 py-2.5">
-            <div className="squircle-sm inline-flex items-center bg-[#E6F4EC] p-1 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setCodeFlavor('markdown')}
-                className={`squircle-sm px-3.5 py-1 transition ${
-                  codeFlavor === 'markdown'
-                    ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/20'
-                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
-                }`}
-              >
-                Markdown (.md)
-              </button>
-              <button
-                type="button"
-                onClick={() => setCodeFlavor('html')}
-                className={`squircle-sm px-3.5 py-1 transition ${
-                  codeFlavor === 'html'
-                    ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/20'
-                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
-                }`}
-              >
-                HTML
-              </button>
-            </div>
-            <span className="text-xs font-medium text-[#527362]">
-              {codeFlavor === 'markdown'
-                ? 'Editable Markdown source. Switching to Write syncs your document.'
-                : 'Generated HTML output'}
-            </span>
-          </div>
-
-          <div className="flex flex-1 bg-white">
-            <div className="font-code select-none border-r border-[#DCEBE2] bg-[#F4FAF6] px-3.5 py-5 text-right text-sm leading-7 text-[#648071]">
-              {Array.from(
-                {
-                  length:
-                    codeFlavor === 'markdown'
-                      ? codeLineCount
-                      : Math.max(1, generatedHtml.split('\n').length),
-                },
-                (_, idx) => (
-                  <div key={idx}>{idx + 1}</div>
-                )
-              )}
-            </div>
-
-            {codeFlavor === 'markdown' ? (
-              <textarea
-                value={markdownText}
-                onChange={(e) => handleCodeChange(e.target.value)}
-                spellCheck={false}
-                className="font-code min-h-[600px] w-full flex-1 resize-none bg-transparent p-5 text-[15px] leading-7 text-[#0F1F18] focus:outline-none"
-              />
-            ) : (
-              <textarea
-                readOnly
-                value={generatedHtml}
-                className="font-code min-h-[600px] w-full flex-1 resize-none bg-transparent p-5 text-[15px] leading-7 text-[#0F1F18] focus:outline-none"
-              />
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* PREVIEW MODE */}
-      {viewMode === 'preview' && (
-        <div className="flex flex-1 flex-col gap-3 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-[#2E5240]">
-              GitHub README Preview (View Only)
-            </span>
-            <div className="squircle-sm inline-flex items-center bg-[#E6F4EC] p-1">
-              <button
-                type="button"
-                onClick={() => setPreviewTheme('light')}
-                className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition ${
-                  previewTheme === 'light'
-                    ? 'bg-white text-[#064E3B] shadow-xs ring-1 ring-[#10B981]/25'
-                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
-                }`}
-              >
-                <Sun className="h-3.5 w-3.5 text-[#059669]" />
-                Light
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewTheme('dark')}
-                className={`squircle-sm flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition ${
-                  previewTheme === 'dark'
-                    ? 'bg-[#0F241A] text-white shadow-xs'
-                    : 'text-[#3F5B4D] hover:text-[#064E3B]'
-                }`}
-              >
-                <Moon className="h-3.5 w-3.5 text-[#84CC16]" />
-                Dark
-              </button>
-            </div>
-          </div>
-
-          <MarkdownPreview
-            content={markdownText}
-            theme={previewTheme}
-            emptyMessage="Start writing in the Write tab to preview your README."
-          />
-        </div>
-      )}
 
       {/* Subtle Document Footer Stats */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-2.5 text-xs font-semibold text-[#334155]">

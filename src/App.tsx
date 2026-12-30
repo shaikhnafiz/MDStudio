@@ -12,6 +12,7 @@ export function App() {
   const [trayItems, setTrayItems] = useState<ShieldItem[]>([]);
   const [align] = useState<Alignment>('center');
   const [format] = useState<CodeFormat>('markdown');
+  const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [starCount, setStarCount] = useState<number | string | null>(() => {
     try {
@@ -257,6 +258,16 @@ export function App() {
     showToast(`Added "${item.title}"`);
   };
 
+  const handleToggleBuilder = useCallback(() => {
+    setIsBuilderOpen((prev) => {
+      const next = !prev;
+      if (next && typeof window !== 'undefined' && window.innerWidth < 1024) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return next;
+    });
+  }, []);
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
       <header className="relative z-50 border-b border-[#E2E8F0] bg-white">
@@ -298,16 +309,26 @@ export function App() {
       </header>
 
       <main className="mx-auto grid w-full max-w-[1680px] flex-1 grid-cols-1 gap-5 px-5 py-5 sm:px-7 lg:grid-cols-12">
-        <aside aria-label="GitHub Shield Builder" className="lg:sticky lg:top-5 lg:col-span-4 lg:self-start">
-          <ShieldBuilderPanel onAddShield={handleAddShield} />
-        </aside>
+        {isBuilderOpen && (
+          <aside
+            aria-label="GitHub Shield Builder"
+            className="lg:sticky lg:top-5 lg:col-span-4 lg:self-start"
+          >
+            <ShieldBuilderPanel onAddShield={handleAddShield} />
+          </aside>
+        )}
 
-        <section aria-label="README.md Rich Text Editor and Preview" className="lg:col-span-8">
+        <section
+          aria-label="README.md Rich Text Editor and Preview"
+          className={`pl-9 ${isBuilderOpen ? 'lg:col-span-8' : 'lg:col-span-12'}`}
+        >
           <MarkTextReadmeEditor
             onEditorReady={handleEditorReady}
             trayItems={trayItems}
             trayAlign={align}
             trayFormat={format}
+            shieldBuilderOpen={isBuilderOpen}
+            onToggleShieldBuilder={handleToggleBuilder}
           />
         </section>
       </main>
