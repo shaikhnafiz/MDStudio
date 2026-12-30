@@ -21,47 +21,46 @@ import { CustomSelect, SelectOption } from '../components/ui/CustomSelect';
 import { CustomTooltip } from '../components/ui/CustomTooltip';
 import { SimpleIconPicker } from '../components/ui/SimpleIconPicker';
 import { Alignment, ShieldItem, ShieldStyle } from '../types/studio';
+import {
+  computeEdgeAutoScrollDelta,
+  findScrollableContainer,
+  normalizeWheelDeltaY,
+  scrollContainerBy,
+} from '../utils/dragScroll';
 import { buildShieldImageUrl, createUid } from '../utils/shieldUrl';
 
 type ActiveShieldDrag =
   | { kind: 'single'; sourcePos: number; item: ShieldItem }
   | { kind: 'section'; sourcePos: number; items: ShieldItem[] };
 
+type ShieldHoverState =
+  | { kind: 'shield-row'; targetPos: number; placement: DropPlacement }
+  | { kind: 'document'; insertPos: number | null }
+  | null;
+
 const shieldDropPluginKey = new PluginKey<number | null>('shieldDocumentDrop');
 
 let activeShieldDrag: ActiveShieldDrag | null = null;
+let activeShieldHover: ShieldHoverState = null;
+let activeShieldPointer: { x: number; y: number } | null = null;
+let activeShieldCleanup: (() => void) | null = null;
 const dragListeners = new Set<() => void>();
-let globalDragEndBound = false;
 
-function setActiveShieldDrag(next: ActiveShieldDrag | null) {
-  activeShieldDrag = next;
-  if (next && typeof window !== 'undefined' && !globalDragEndBound) {
-    globalDragEndBound = true;
-    const onGlobalEnd = () => {
-      globalDragEndBound = false;
-      window.removeEventListener('dragend', onGlobalEnd, true);
-      if (activeShieldDrag) {
-        activeShieldDrag = null;
-        dragListeners.forEach((fn) => fn());
-      }
-    };
-    window.addEventListener('dragend', onGlobalEnd, true);
-  }
-  if (next) {
-    requestAnimationFrame(() => {
-      if (activeShieldDrag === next) {
-        dragListeners.forEach((fn) => fn());
-      }
-    });
-  } else {
-    dragListeners.forEach((fn) => fn());
-  }
+function notifyDragListeners() {
+  dragListeners.forEach((fn) => fn());
 }
 
 function clearEditorDropIndicator(editor: Editor) {
   const current = shieldDropPluginKey.getState(editor.state);
   if (current !== null && current !== undefined) {
     editor.view.dispatch(editor.state.tr.setMeta(shieldDropPluginKey, null));
+  }
+}
+
+function setEditorDropIndicator(editor: Editor, insertPos: number | null) {
+  const current = shieldDropPluginKey.getState(editor.state);
+  if (current !== insertPos) {
+    editor.view.dispatch(editor.state.tr.setMeta(shieldDropPluginKey, insertPos));
   }
 }
 
@@ -361,6 +360,202 @@ function executeDocumentDrop(
   view.dispatch(tr);
 }
 
+function startShieldPointerDrag(
+  editor: Editor,
+  payload: ActiveShieldDrag,
+  e: React.PointerEvent,
+  originEl: HTMLElement | null
+) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+
+  activeShieldCleanup?.();
+
+  const startX = e.clientX;
+  const startY = e.clientY;
+  let lastX = startX;
+  let lastY = startY;
+  let isActive = false;
+  let hasLeftStartBand = false;
+  let rafId: number | null = null;
+
+  const scrollContainer = findScrollableContainer(
+    originEl || (editor.view.dom as HTMLElement)
+  );
+  const prevUserSelect = document.body.style.userSelect;
+  const prevCursor = document.body.style.cursor;
+
+  const updateTargetAtPoint = (clientX: number, clientY: number) => {
+    const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
+    const dropzoneEl = el?.closest(
+      '[data-shield-dropzone="true"]'
+    ) as HTMLElement | null;
+
+    if (dropzoneEl) {
+      const rawPos = dropzoneEl.getAttribute('data-shield-row-pos');
+      const targetPos = rawPos !== null ? Number(rawPos) : NaN;
+      if (!Number.isNaN(targetPos)) {
+        if (payload.kind === 'section' && targetPos === payload.sourcePos) {
+          activeShieldHover = null;
+          clearEditorDropIndicator(editor);
+          notifyDragListeners();
+          return;
+        }
+
+        let placement: DropPlacement = { type: 'row', rowIndex: 0 };
+        const newRowEl = el?.closest('[data-shield-new-row="true"]');
+        const stackEl = el?.closest('[data-shield-stack="true"]');
+        const badgeEl = el?.closest('[data-shield-badge-id]') as HTMLElement | null;
+        const rowEl = el?.closest('[data-shield-row-index]') as HTMLElement | null;
+
+        if (newRowEl) {
+          placement = { type: 'new-row' };
+        } else if (stackEl) {
+          if (badgeEl) {
+            const badgeId = badgeEl.getAttribute('data-shield-badge-id')!;
+            placement = { type: 'badge', targetId: badgeId };
+          } else {
+            placement = { type: 'new-row' };
+          }
+        } else if (badgeEl) {
+          const badgeId = badgeEl.getAttribute('data-shield-badge-id')!;
+          const rect = badgeEl.getBoundingClientRect();
+          const isExternal = targetPos !== payload.sourcePos;
+          const after = isExternal
+            ? clientX > rect.left + rect.width / 2
+            : undefined;
+          placement = { type: 'badge', targetId: badgeId, after };
+        } else if (rowEl) {
+          const rowIndex = Number(
+            rowEl.getAttribute('data-shield-row-index') || '0'
+          );
+          placement = { type: 'row', rowIndex };
+        }
+
+        activeShieldHover = { kind: 'shield-row', targetPos, placement };
+        clearEditorDropIndicator(editor);
+        notifyDragListeners();
+        return;
+      }
+    }
+
+    const insertPos = resolveDocumentDropPos(editor.view, clientY, payload);
+    activeShieldHover = { kind: 'document', insertPos };
+    setEditorDropIndicator(editor, insertPos);
+    notifyDragListeners();
+  };
+
+  const tickAutoScroll = () => {
+    if (!isActive) return;
+    const edgeDelta = computeEdgeAutoScrollDelta(lastY, startY, hasLeftStartBand);
+    if (edgeDelta !== 0) {
+      hasLeftStartBand = true;
+      scrollContainerBy(scrollContainer, edgeDelta);
+      updateTargetAtPoint(lastX, lastY);
+    }
+    rafId = requestAnimationFrame(tickAutoScroll);
+  };
+
+  const activate = () => {
+    if (isActive) return;
+    isActive = true;
+    activeShieldDrag = payload;
+    activeShieldPointer = { x: lastX, y: lastY };
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'grabbing';
+    updateTargetAtPoint(lastX, lastY);
+    rafId = requestAnimationFrame(tickAutoScroll);
+  };
+
+  const cleanup = () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    window.removeEventListener('pointermove', onPointerMove, true);
+    window.removeEventListener('pointerup', onPointerUp, true);
+    window.removeEventListener('pointercancel', onCancel, true);
+    window.removeEventListener('wheel', onWheel, true);
+    window.removeEventListener('scroll', onScroll, true);
+    window.removeEventListener('keydown', onKeyDown, true);
+    window.removeEventListener('blur', onCancel, true);
+    document.body.style.userSelect = prevUserSelect;
+    document.body.style.cursor = prevCursor;
+    activeShieldDrag = null;
+    activeShieldHover = null;
+    activeShieldPointer = null;
+    activeShieldCleanup = null;
+    clearEditorDropIndicator(editor);
+    notifyDragListeners();
+  };
+
+  const onPointerMove = (ev: PointerEvent) => {
+    lastX = ev.clientX;
+    lastY = ev.clientY;
+    if (Math.abs(lastY - startY) > 12) {
+      hasLeftStartBand = true;
+    }
+    if (!isActive) {
+      if (Math.hypot(lastX - startX, lastY - startY) >= 4) {
+        activate();
+      }
+      return;
+    }
+    activeShieldPointer = { x: lastX, y: lastY };
+    updateTargetAtPoint(lastX, lastY);
+  };
+
+  const onWheel = (ev: WheelEvent) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!isActive) {
+      activate();
+    }
+    scrollContainerBy(scrollContainer, normalizeWheelDeltaY(ev));
+    updateTargetAtPoint(lastX, lastY);
+  };
+
+  const onScroll = () => {
+    if (isActive) {
+      updateTargetAtPoint(lastX, lastY);
+    }
+  };
+
+  const onPointerUp = () => {
+    const finalHover = activeShieldHover;
+    const wasActive = isActive;
+    cleanup();
+    if (!wasActive || !finalHover) return;
+
+    if (finalHover.kind === 'shield-row') {
+      executeShieldDrop(editor, payload, finalHover.targetPos, finalHover.placement);
+    } else if (finalHover.kind === 'document' && finalHover.insertPos !== null) {
+      executeDocumentDrop(editor.view, payload, finalHover.insertPos);
+    }
+  };
+
+  const onCancel = () => {
+    cleanup();
+  };
+
+  const onKeyDown = (ev: KeyboardEvent) => {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      cleanup();
+    }
+  };
+
+  activeShieldCleanup = cleanup;
+  window.addEventListener('pointermove', onPointerMove, true);
+  window.addEventListener('pointerup', onPointerUp, true);
+  window.addEventListener('pointercancel', onCancel, true);
+  window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+  window.addEventListener('scroll', onScroll, true);
+  window.addEventListener('keydown', onKeyDown, true);
+  window.addEventListener('blur', onCancel, true);
+}
+
 interface RowBucket {
   rowIndex: number;
   breakItemId: string | null;
@@ -402,10 +597,6 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
   const items = (node.attrs.items as ShieldItem[]) || [];
   const align = (node.attrs.align as Alignment) || 'center';
 
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [hoverTargetId, setHoverTargetId] = useState<string | null>(null);
-  const [dropTargetRow, setDropTargetRow] = useState<number | null>(null);
-  const [dropNewRowActive, setDropNewRowActive] = useState(false);
   const [editingDraft, setEditingDraft] = useState<ShieldItem | null>(null);
   const [, setLucideTick] = useState(0);
   const [, setDragTick] = useState(0);
@@ -424,6 +615,33 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
     currentPos !== undefined &&
     activeShieldDrag.sourcePos !== currentPos;
   const anyDragActive = activeShieldDrag !== null;
+  const isThisSourceDrag =
+    activeShieldDrag !== null &&
+    currentPos !== undefined &&
+    activeShieldDrag.sourcePos === currentPos;
+
+  const isSectionDragged =
+    isThisSourceDrag && activeShieldDrag?.kind === 'section';
+  const draggedBadgeId =
+    isThisSourceDrag && activeShieldDrag?.kind === 'single'
+      ? activeShieldDrag.item.id
+      : null;
+
+  const hoveredHere =
+    activeShieldHover?.kind === 'shield-row' &&
+    currentPos !== undefined &&
+    activeShieldHover.targetPos === currentPos
+      ? activeShieldHover.placement
+      : null;
+
+  const hoverTargetId = hoveredHere?.type === 'badge' ? hoveredHere.targetId : null;
+  const dropTargetRow =
+    hoveredHere?.type === 'row'
+      ? hoveredHere.rowIndex
+      : hoveredHere?.type === 'new-row' && align === 'stack'
+        ? 0
+        : null;
+  const dropNewRowActive = hoveredHere?.type === 'new-row';
 
   const buckets = groupIntoRowBuckets(items);
 
@@ -450,69 +668,26 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
     commitItems(next);
   };
 
-  const resolveDragPayload = (e: React.DragEvent): ActiveShieldDrag | null => {
-    if (activeShieldDrag) return activeShieldDrag;
-    const raw = e.dataTransfer.getData('application/x-mdstudio-shield');
-    if (raw) {
-      try {
-        return JSON.parse(raw) as ActiveShieldDrag;
-      } catch {
-        // ignore
-      }
-    }
-    const fallbackId = draggedId || e.dataTransfer.getData('text/plain');
-    if (fallbackId && currentPos !== undefined) {
-      const localItem = items.find((i) => i.id === fallbackId);
-      if (localItem) return { kind: 'single', sourcePos: currentPos, item: localItem };
-    }
-    return null;
+  const handlePointerStartDrag = (e: React.PointerEvent, item: ShieldItem) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, input, textarea, select, form')) return;
+    if (currentPos === undefined) return;
+    startShieldPointerDrag(
+      editor,
+      { kind: 'single', sourcePos: currentPos, item },
+      e,
+      e.currentTarget as HTMLElement
+    );
   };
 
-  const handleStartDrag = (e: React.DragEvent, item: ShieldItem) => {
-    e.stopPropagation();
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', item.id);
-    if (currentPos !== undefined) {
-      const payload: ActiveShieldDrag = { kind: 'single', sourcePos: currentPos, item };
-      e.dataTransfer.setData('application/x-mdstudio-shield', JSON.stringify(payload));
-      setActiveShieldDrag(payload);
-    }
-    setDraggedId(item.id);
-  };
-
-  const handleStartSectionDrag = (e: React.DragEvent) => {
-    e.stopPropagation();
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', `section:${currentPos ?? 0}`);
-    if (currentPos !== undefined) {
-      const payload: ActiveShieldDrag = {
-        kind: 'section',
-        sourcePos: currentPos,
-        items,
-      };
-      e.dataTransfer.setData('application/x-mdstudio-shield', JSON.stringify(payload));
-      setActiveShieldDrag(payload);
-    }
-    setDraggedId('__section__');
-  };
-
-  const handleClearDragState = () => {
-    setDraggedId(null);
-    setHoverTargetId(null);
-    setDropTargetRow(null);
-    setDropNewRowActive(false);
-    setActiveShieldDrag(null);
-    clearEditorDropIndicator(editor);
-  };
-
-  const handleDropPlacement = (e: React.DragEvent, placement: DropPlacement) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const payload = resolveDragPayload(e);
-    if (payload && currentPos !== undefined) {
-      executeShieldDrop(editor, payload, currentPos, placement);
-    }
-    handleClearDragState();
+  const handlePointerStartSectionDrag = (e: React.PointerEvent) => {
+    if (currentPos === undefined) return;
+    startShieldPointerDrag(
+      editor,
+      { kind: 'section', sourcePos: currentPos, items },
+      e,
+      e.currentTarget as HTMLElement
+    );
   };
 
   const addBreak = () => {
@@ -574,11 +749,10 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
         }`}
       >
         <div className="squircle inline-flex items-center gap-1 border border-[#CFE4D8] bg-white px-2.5 py-1 shadow-[0_8px_22px_-4px_rgba(6,78,59,0.16)]">
-          <CustomTooltip label="Drag All Shields Anywhere">
+          <CustomTooltip label="Drag All Shields Anywhere (Scroll wheel supported)">
             <div
-              draggable
-              onDragStart={handleStartSectionDrag}
-              onDragEnd={handleClearDragState}
+              data-shield-drag-handle="true"
+              onPointerDown={handlePointerStartSectionDrag}
               className="squircle-sm flex cursor-grab items-center gap-1 whitespace-nowrap px-2.5 py-1 text-xs font-semibold text-[#2E5240] transition hover:bg-[#ECFDF5] hover:text-[#064E3B] active:cursor-grabbing"
             >
               <GripVertical className="h-4 w-4 text-[#059669]" />
@@ -659,28 +833,51 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
         </div>
       </div>
 
+      {/* Floating Cursor Pill while grabbing a shield or shield section */}
+      {isThisSourceDrag && activeShieldDrag && activeShieldPointer && (
+        <div
+          style={{
+            left: activeShieldPointer.x + 14,
+            top: activeShieldPointer.y - 16,
+          }}
+          className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-full border border-[#10B981] bg-[#064E3B] px-3 py-1.5 text-xs font-semibold text-white shadow-lg"
+        >
+          <GripVertical className="h-3.5 w-3.5 text-[#6EE7B7]" />
+          {activeShieldDrag.kind === 'section' ? (
+            <span>
+              Shield Section ({activeShieldDrag.items.filter((i) => i.kind !== 'break').length})
+            </span>
+          ) : (
+            <img
+              src={buildShieldImageUrl(activeShieldDrag.item)}
+              alt={activeShieldDrag.item.title}
+              className="max-h-5 select-none"
+              draggable={false}
+            />
+          )}
+          <span className="text-[10px] font-normal text-[#A7F3D0]">
+            Scroll wheel · Release to drop
+          </span>
+        </div>
+      )}
+
       {/* Shield Rows Container */}
       <div
         data-shield-dropzone="true"
-        onDragOver={(e) => {
-          if (!anyDragActive) return;
-          e.preventDefault();
-          clearEditorDropIndicator(editor);
-        }}
+        data-shield-row-pos={currentPos ?? ''}
         className={`squircle relative space-y-2 py-2 pl-7 pr-2.5 transition ${
           selected || editingDraft
             ? 'bg-[#F2FBF6] ring-1 ring-[#10B981]/50'
             : externalDragActive
               ? 'bg-[#ECFDF5]/80 ring-1 ring-dashed ring-[#059669]/60'
               : 'hover:bg-[#F8FCFA]'
-        } ${draggedId === '__section__' ? 'opacity-45' : ''}`}
+        } ${isSectionDragged ? 'opacity-45' : ''}`}
       >
         {/* Left-edge Grab Handle for dragging all shields in this section */}
         <div
-          draggable
-          onDragStart={handleStartSectionDrag}
-          onDragEnd={handleClearDragState}
-          title="Drag entire shield section anywhere in README"
+          data-shield-drag-handle="true"
+          onPointerDown={handlePointerStartSectionDrag}
+          title="Grab & scroll wheel to move entire shield section"
           className={`absolute left-1.5 top-1/2 flex h-7 w-4 -translate-y-1/2 cursor-grab items-center justify-center rounded-md text-[#84A393] transition hover:bg-[#DCFCE7] hover:text-[#064E3B] active:cursor-grabbing ${
             selected || editingDraft
               ? 'opacity-100'
@@ -691,13 +888,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
         </div>
         {align === 'stack' ? (
           <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setDropTargetRow(0);
-            }}
-            onDragLeave={() => setDropTargetRow(null)}
-            onDrop={(e) => handleDropPlacement(e, { type: 'new-row' })}
+            data-shield-stack="true"
             className={`flex flex-col items-start gap-2 rounded-lg py-1 pl-2 transition ${
               dropTargetRow === 0 && externalDragActive
                 ? 'bg-[#FEF3C7]/60 ring-1 ring-dashed ring-[#D98A0F]'
@@ -709,23 +900,14 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
               return (
                 <div
                   key={item.id}
-                  draggable
-                  onDragStart={(e) => handleStartDrag(e, item)}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setHoverTargetId(item.id);
-                    setDropTargetRow(null);
-                  }}
-                  onDrop={(e) =>
-                    handleDropPlacement(e, { type: 'badge', targetId: item.id })
-                  }
-                  onDragEnd={handleClearDragState}
+                  data-shield-badge-id={item.id}
+                  data-shield-drag-handle="true"
+                  onPointerDown={(e) => handlePointerStartDrag(e, item)}
                   className={`group/badge relative flex cursor-grab items-center gap-2 rounded-lg px-1 py-0.5 active:cursor-grabbing ${
-                    hoverTargetId === item.id && draggedId !== item.id
+                    hoverTargetId === item.id && draggedBadgeId !== item.id
                       ? 'ring-2 ring-[#D98A0F]'
                       : ''
-                  }`}
+                  } ${draggedBadgeId === item.id ? 'opacity-45' : ''}`}
                 >
                   <span className="text-sm font-bold text-[#B4690E]">•</span>
                   <img
@@ -801,16 +983,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                 )}
 
                 <div
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setDropTargetRow(bucket.rowIndex);
-                    setDropNewRowActive(false);
-                  }}
-                  onDragLeave={() => setDropTargetRow(null)}
-                  onDrop={(e) =>
-                    handleDropPlacement(e, { type: 'row', rowIndex: bucket.rowIndex })
-                  }
+                  data-shield-row-index={bucket.rowIndex}
                   className={`flex min-h-[44px] flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 transition ${justifyCls} ${
                     dropTargetRow === bucket.rowIndex
                       ? 'bg-[#DCFCE7] ring-1 ring-dashed ring-[#059669]'
@@ -827,31 +1000,14 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
                     bucket.items.map(({ item, flatIndex }) => (
                       <div
                         key={item.id}
-                        draggable
-                        onDragStart={(e) => handleStartDrag(e, item)}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setHoverTargetId(item.id);
-                          setDropTargetRow(null);
-                          setDropNewRowActive(false);
-                        }}
-                        onDrop={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          const after =
-                            externalDragActive && e.clientX > rect.left + rect.width / 2;
-                          handleDropPlacement(e, {
-                            type: 'badge',
-                            targetId: item.id,
-                            after: externalDragActive ? after : undefined,
-                          });
-                        }}
-                        onDragEnd={handleClearDragState}
+                        data-shield-badge-id={item.id}
+                        data-shield-drag-handle="true"
+                        onPointerDown={(e) => handlePointerStartDrag(e, item)}
                         className={`group/badge relative inline-flex cursor-grab items-center rounded-md transition active:cursor-grabbing ${
-                          hoverTargetId === item.id && draggedId !== item.id
+                          hoverTargetId === item.id && draggedBadgeId !== item.id
                             ? 'ring-2 ring-[#D98A0F] ring-offset-2'
                             : ''
-                        } ${draggedId === item.id ? 'opacity-45' : ''}`}
+                        } ${draggedBadgeId === item.id ? 'opacity-45' : ''}`}
                       >
                         <img
                           src={buildShieldImageUrl(item)}
@@ -915,15 +1071,7 @@ const ShieldRowNodeView: React.FC<NodeViewProps> = ({
 
             {anyDragActive && (
               <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setDropNewRowActive(true);
-                  setDropTargetRow(null);
-                  setHoverTargetId(null);
-                }}
-                onDragLeave={() => setDropNewRowActive(false)}
-                onDrop={(e) => handleDropPlacement(e, { type: 'new-row' })}
+                data-shield-new-row="true"
                 className={`flex items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-xs font-semibold transition ${
                   dropNewRowActive
                     ? 'border-[#059669] bg-[#DCFCE7] text-[#065F46]'
@@ -1154,20 +1302,12 @@ export const ShieldRowExtension = Node.create({
   addNodeView() {
     return ReactNodeViewRenderer(ShieldRowNodeView, {
       stopEvent: ({ event }) => {
-        if (
-          event.type === 'dragstart' ||
-          event.type === 'dragenter' ||
-          event.type === 'dragover' ||
-          event.type === 'dragleave' ||
-          event.type === 'drop' ||
-          event.type === 'dragend'
-        ) {
-          return true;
-        }
         const target = event.target as HTMLElement | null;
         if (!target) return false;
         return Boolean(
-          target.closest('button, input, textarea, select, form, [draggable="true"]')
+          target.closest(
+            'button, input, textarea, select, form, [draggable="true"], [data-shield-drag-handle="true"]'
+          )
         );
       },
       ignoreMutation: () => true,
@@ -1214,66 +1354,6 @@ export const ShieldRowExtension = Node.create({
               { side: -1 }
             );
             return DecorationSet.create(state.doc, [widget]);
-          },
-          handleDOMEvents: {
-            dragover(view, event) {
-              const drag = activeShieldDrag;
-              if (!drag) return false;
-              const target = event.target as HTMLElement | null;
-              if (target?.closest('[data-shield-dropzone="true"]')) {
-                return false;
-              }
-              event.preventDefault();
-              if (event.dataTransfer) {
-                event.dataTransfer.dropEffect = 'move';
-              }
-              const nextPos = resolveDocumentDropPos(view, event.clientY, drag);
-              const prevPos = shieldDropPluginKey.getState(view.state);
-              if (prevPos !== nextPos) {
-                view.dispatch(view.state.tr.setMeta(shieldDropPluginKey, nextPos));
-              }
-              return true;
-            },
-            dragleave(view, event) {
-              const related = event.relatedTarget as globalThis.Node | null;
-              if (related && view.dom.contains(related)) return false;
-              const prevPos = shieldDropPluginKey.getState(view.state);
-              if (prevPos !== null && prevPos !== undefined) {
-                view.dispatch(view.state.tr.setMeta(shieldDropPluginKey, null));
-              }
-              return false;
-            },
-            drop(view, event) {
-              let drag = activeShieldDrag;
-              if (!drag && event.dataTransfer) {
-                const raw = event.dataTransfer.getData('application/x-mdstudio-shield');
-                if (raw) {
-                  try {
-                    drag = JSON.parse(raw) as ActiveShieldDrag;
-                  } catch {
-                    // ignore
-                  }
-                }
-              }
-              if (!drag) return false;
-              const target = event.target as HTMLElement | null;
-              if (target?.closest('[data-shield-dropzone="true"]')) {
-                return false;
-              }
-              event.preventDefault();
-              event.stopPropagation();
-
-              const insertPos = resolveDocumentDropPos(view, event.clientY, drag);
-              const prevPos = shieldDropPluginKey.getState(view.state);
-              if (prevPos !== null && prevPos !== undefined) {
-                view.dispatch(view.state.tr.setMeta(shieldDropPluginKey, null));
-              }
-              if (insertPos !== null) {
-                executeDocumentDrop(view, drag, insertPos);
-              }
-              setActiveShieldDrag(null);
-              return true;
-            },
           },
         },
       }),

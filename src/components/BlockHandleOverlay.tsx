@@ -22,6 +22,12 @@ import {
   Type,
 } from 'lucide-react';
 import { CALLOUT_META, CalloutKind } from '../editor/CalloutExtension';
+import {
+  computeEdgeAutoScrollDelta,
+  findScrollableContainer,
+  normalizeWheelDeltaY,
+  scrollContainerBy,
+} from '../utils/dragScroll';
 
 interface BlockHandleOverlayProps {
   editor: Editor;
@@ -155,11 +161,21 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
     y: number;
     targetPos: number;
   } | null>(null);
+  const [dragOverlay, setDragOverlay] = useState<{
+    label: string;
+    x: number;
+    y: number;
+    sourceTop: number;
+    sourceHeight: number;
+    sourceLeft: number;
+  } | null>(null);
 
   const menuOpenRef = useRef(false);
   const draggingBlockRef = useRef<{ pos: number; nodeSize: number } | null>(null);
   const dropTargetRef = useRef<{ y: number; targetPos: number } | null>(null);
   const handleElRef = useRef<HTMLDivElement | null>(null);
+  const suppressClickRef = useRef(false);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     menuOpenRef.current = menuOpen;
@@ -258,24 +274,14 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
     return () => document.removeEventListener('mousedown', onDocDown);
   }, [menuOpen]);
 
-  // Capture-phase dragover & drop on container so inner NodeViews never swallow block reordering
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const handleDragOverCapture = (e: DragEvent) => {
-      const drag = draggingBlockRef.current;
-      if (!drag) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.dataTransfer) {
-        e.dataTransfer.dropEffect = 'move';
-      }
-
+  const computeDropAtClientY = useCallback(
+    (clientY: number) => {
+      const container = containerRef.current;
+      if (!container) return null;
       const cRect = container.getBoundingClientRect();
-      const relY = e.clientY - cRect.top;
+      const relY = clientY - cRect.top;
       const blocks = readTopBlocks();
-      if (blocks.length === 0) return;
+      if (blocks.length === 0) return null;
 
       let chosen = {
         y: blocks[blocks.length - 1].bottom + 4,
@@ -295,49 +301,211 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
 
       dropTargetRef.current = chosen;
       setDropIndicator(chosen);
+      return chosen;
+    },
+    [containerRef, editor, readTopBlocks]
+  );
+
+  // Clean up any active pointer drag listeners on unmount
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+    };
+  }, []);
+
+  const handleGripPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0 || !activeBlock) return;
+    e.stopPropagation();
+
+    dragCleanupRef.current?.();
+
+    const dragBlock = {
+      pos: activeBlock.pos,
+      nodeSize: activeBlock.node.nodeSize,
+    };
+    const blockLabel = getBlockLabel(activeBlock.node);
+    const sourceBounds = {
+      top: activeBlock.top,
+      height: activeBlock.height,
+      left: activeBlock.left,
+    };
+    const startX = e.clientX;
+    const startY = e.clientY;
+    let lastX = startX;
+    let lastY = startY;
+    let isActive = false;
+    let hasLeftStartBand = false;
+    let rafId: number | null = null;
+
+    const scrollContainer = findScrollableContainer(containerRef.current);
+    const prevUserSelect = document.body.style.userSelect;
+    const prevCursor = document.body.style.cursor;
+    document.body.style.userSelect = 'none';
+
+    const tickAutoScroll = () => {
+      if (!isActive) return;
+      const edgeDelta = computeEdgeAutoScrollDelta(lastY, startY, hasLeftStartBand);
+      if (edgeDelta !== 0) {
+        hasLeftStartBand = true;
+        scrollContainerBy(scrollContainer, edgeDelta);
+        computeDropAtClientY(lastY);
+      }
+      rafId = requestAnimationFrame(tickAutoScroll);
     };
 
-    const handleDropCapture = (e: DragEvent) => {
-      const drag = draggingBlockRef.current;
-      if (!drag) return;
-      e.preventDefault();
-      e.stopPropagation();
+    const activateDrag = () => {
+      if (isActive) return;
+      isActive = true;
+      suppressClickRef.current = true;
+      setMenuOpen(false);
+      setAlertSubOpen(false);
+      draggingBlockRef.current = dragBlock;
+      document.body.style.userSelect = 'none';
+      document.body.style.cursor = 'grabbing';
+      setDragOverlay({
+        label: blockLabel,
+        x: lastX,
+        y: lastY,
+        sourceTop: sourceBounds.top,
+        sourceHeight: sourceBounds.height,
+        sourceLeft: sourceBounds.left,
+      });
+      computeDropAtClientY(lastY);
+      rafId = requestAnimationFrame(tickAutoScroll);
+    };
 
-      const drop = dropTargetRef.current;
+    const cleanup = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', onPointerUp, true);
+      window.removeEventListener('pointercancel', onPointerCancel, true);
+      window.removeEventListener('wheel', onWheel, true);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('blur', onBlur, true);
+      document.body.style.userSelect = prevUserSelect;
+      document.body.style.cursor = prevCursor;
       draggingBlockRef.current = null;
       dropTargetRef.current = null;
       setDropIndicator(null);
+      setDragOverlay(null);
+      dragCleanupRef.current = null;
+    };
 
-      if (!drop) return;
+    const resetClickSuppressionLater = () => {
+      setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    };
+
+    const onPointerMove = (ev: PointerEvent) => {
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+      if (Math.abs(lastY - startY) > 12) {
+        hasLeftStartBand = true;
+      }
+      if (!isActive) {
+        if (Math.hypot(lastX - startX, lastY - startY) >= 4) {
+          activateDrag();
+        }
+        return;
+      }
+      setDragOverlay((prev) =>
+        prev
+          ? { ...prev, x: lastX, y: lastY }
+          : {
+              label: blockLabel,
+              x: lastX,
+              y: lastY,
+              sourceTop: sourceBounds.top,
+              sourceHeight: sourceBounds.height,
+              sourceLeft: sourceBounds.left,
+            }
+      );
+      computeDropAtClientY(lastY);
+    };
+
+    const onWheel = (ev: WheelEvent) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!isActive) {
+        activateDrag();
+      }
+      const dy = normalizeWheelDeltaY(ev);
+      scrollContainerBy(scrollContainer, dy);
+      computeDropAtClientY(lastY);
+    };
+
+    const onScroll = () => {
+      if (isActive) {
+        computeDropAtClientY(lastY);
+      }
+    };
+
+    const onPointerUp = () => {
+      const drop = dropTargetRef.current;
+      const wasActive = isActive;
+      cleanup();
+      if (wasActive) {
+        resetClickSuppressionLater();
+      }
+      if (!wasActive || !drop) return;
+
       const { state } = editor;
-      const sourceNode = state.doc.nodeAt(drag.pos);
+      const sourceNode = state.doc.nodeAt(dragBlock.pos);
       if (!sourceNode) return;
 
-      const sourceEnd = drag.pos + sourceNode.nodeSize;
-      if (drop.targetPos === drag.pos || drop.targetPos === sourceEnd) {
+      const sourceEnd = dragBlock.pos + sourceNode.nodeSize;
+      if (drop.targetPos === dragBlock.pos || drop.targetPos === sourceEnd) {
         return;
       }
 
       const tr = state.tr;
-      if (drop.targetPos > drag.pos) {
+      if (drop.targetPos > dragBlock.pos) {
         tr.insert(drop.targetPos, sourceNode);
-        tr.delete(drag.pos, sourceEnd);
+        tr.delete(dragBlock.pos, sourceEnd);
       } else {
-        tr.delete(drag.pos, sourceEnd);
+        tr.delete(dragBlock.pos, sourceEnd);
         tr.insert(drop.targetPos, sourceNode);
       }
       editor.view.dispatch(tr);
-      editor.commands.focus();
+      editor.view.dom.focus({ preventScroll: true });
       setActiveBlock(null);
     };
 
-    container.addEventListener('dragover', handleDragOverCapture, true);
-    container.addEventListener('drop', handleDropCapture, true);
-    return () => {
-      container.removeEventListener('dragover', handleDragOverCapture, true);
-      container.removeEventListener('drop', handleDropCapture, true);
+    const onPointerCancel = () => {
+      const wasActive = isActive;
+      cleanup();
+      if (wasActive) resetClickSuppressionLater();
     };
-  }, [containerRef, editor, readTopBlocks]);
+
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        const wasActive = isActive;
+        cleanup();
+        if (wasActive) resetClickSuppressionLater();
+      }
+    };
+
+    const onBlur = () => {
+      const wasActive = isActive;
+      cleanup();
+      if (wasActive) resetClickSuppressionLater();
+    };
+
+    dragCleanupRef.current = cleanup;
+    window.addEventListener('pointermove', onPointerMove, true);
+    window.addEventListener('pointerup', onPointerUp, true);
+    window.addEventListener('pointercancel', onPointerCancel, true);
+    window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('blur', onBlur, true);
+  };
 
   const handleConvertBlock = (target: ConvertibleType, alertKind?: CalloutKind) => {
     if (!activeBlock) return;
@@ -601,6 +769,18 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
 
   return (
     <>
+      {/* Subtle highlight around the grabbed block while dragging */}
+      {dragOverlay && (
+        <div
+          style={{
+            top: dragOverlay.sourceTop - 2,
+            left: Math.max(24, dragOverlay.sourceLeft - 4),
+            height: dragOverlay.sourceHeight + 4,
+          }}
+          className="pointer-events-none absolute right-6 z-20 rounded-lg border-2 border-dashed border-[#10B981]/60 bg-[#ECFDF5]/40"
+        />
+      )}
+
       {/* Horizontal Drop Indicator Line when dragging a section */}
       {dropIndicator && (
         <div
@@ -610,6 +790,23 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
           <span className="absolute -left-1.5 -top-1 h-2.5 w-2.5 rounded-full bg-[#059669]" />
           <span className="absolute left-1/2 -top-3 -translate-x-1/2 rounded-full bg-[#059669] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
             Drop section here
+          </span>
+        </div>
+      )}
+
+      {/* Floating Cursor Pill while grabbing a block/section */}
+      {dragOverlay && (
+        <div
+          style={{
+            left: dragOverlay.x + 14,
+            top: dragOverlay.y - 16,
+          }}
+          className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-full border border-[#10B981] bg-[#064E3B] px-3 py-1.5 text-xs font-semibold text-white shadow-lg"
+        >
+          <GripVertical className="h-3.5 w-3.5 text-[#6EE7B7]" />
+          <span>{dragOverlay.label}</span>
+          <span className="text-[10px] font-normal text-[#A7F3D0]">
+            Scroll wheel · Release to drop
           </span>
         </div>
       )}
@@ -629,38 +826,22 @@ export const BlockHandleOverlay: React.FC<BlockHandleOverlayProps> = ({
         >
           <button
             type="button"
-            draggable
-            title="Drag to reorder section · Click to convert or manage"
+            title="Grab & scroll wheel to move · Click to convert or manage"
             aria-label="Drag to reorder or click to convert section"
+            onPointerDown={handleGripPointerDown}
             onClick={(e) => {
               e.stopPropagation();
+              if (suppressClickRef.current) {
+                suppressClickRef.current = false;
+                return;
+              }
               setMenuOpen((o) => {
                 if (o) setAlertSubOpen(false);
                 return !o;
               });
             }}
-            onDragStart={(e) => {
-              setMenuOpen(false);
-              draggingBlockRef.current = {
-                pos: activeBlock.pos,
-                nodeSize: activeBlock.node.nodeSize,
-              };
-              e.dataTransfer.effectAllowed = 'move';
-              e.dataTransfer.setData(
-                'application/x-mdstudio-block',
-                JSON.stringify({
-                  pos: activeBlock.pos,
-                  nodeSize: activeBlock.node.nodeSize,
-                })
-              );
-            }}
-            onDragEnd={() => {
-              draggingBlockRef.current = null;
-              dropTargetRef.current = null;
-              setDropIndicator(null);
-            }}
             className={`flex h-7 w-6 cursor-grab items-center justify-center rounded-md border transition active:cursor-grabbing ${
-              menuOpen
+              dragOverlay || menuOpen
                 ? 'border-[#10B981] bg-[#ECFDF5] text-[#065F46]'
                 : 'border-transparent bg-white/90 text-[#64748B] hover:border-[#CBE7D6] hover:bg-[#ECFDF5] hover:text-[#059669]'
             }`}
