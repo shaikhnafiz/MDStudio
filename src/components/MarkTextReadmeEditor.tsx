@@ -81,7 +81,6 @@ import {
 import { extractHeadingNavItems } from '../utils/headingSlug';
 import {
   findMissingRelativeImages,
-  getPendingUploadFilesForMarkdown,
   registerLocalAssetDrop,
 } from '../utils/localPreviewStore';
 import { createEmptyImageSlot } from '../utils/readmeBlocks';
@@ -858,19 +857,14 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
     }
   };
 
-  const pendingPushImages = useMemo(
-    () => (pushModalOpen ? getPendingUploadFilesForMarkdown(markdownText) : []),
-    [pushModalOpen, markdownText]
-  );
-
   const missingPushImages = useMemo(() => {
-    if (!pushModalOpen) return [];
+    if (!pushModalOpen || gh.loadingTree) return [];
     return findMissingRelativeImages(
       markdownText,
       gh.repoImages.map((img) => img.path),
       gh.repoReadme?.path || 'README.md'
     );
-  }, [pushModalOpen, markdownText, gh.repoImages, gh.repoReadme?.path]);
+  }, [pushModalOpen, gh.loadingTree, markdownText, gh.repoImages, gh.repoReadme?.path]);
 
   const codeLineCount = useMemo(
     () => Math.max(1, markdownText.split('\n').length),
@@ -2505,29 +2499,21 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
               />
             </div>
 
-            {pendingPushImages.length > 0 && (
-              <div className="squircle-sm border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-xs text-[#065F46]">
-                <p className="font-bold">
-                  Auto-uploading {pendingPushImages.length} dropped image
-                  {pendingPushImages.length > 1 ? 's' : ''} before pushing README:
-                </p>
-                <p className="mt-1 font-code break-all text-[11px]">
-                  {pendingPushImages.map((p) => p.relPath).join(', ')}
-                </p>
-              </div>
-            )}
-
             {missingPushImages.length > 0 && (
               <div className="squircle-sm border border-[#FDE68A] bg-[#FFFBEB] p-3 text-xs text-[#92400E]">
                 <p className="font-bold">
-                  Warning: {missingPushImages.length} relative image
-                  {missingPushImages.length > 1 ? 's' : ''} not found in repo or local drops:
+                  Warning: {missingPushImages.length} image
+                  {missingPushImages.length > 1 ? 's' : ''} not found in repository:
                 </p>
-                <p className="mt-1 font-code break-all text-[11px]">
-                  {missingPushImages.join(', ')}
-                </p>
-                <p className="mt-1 text-[11px]">
-                  Re-drop the image file(s) or use <strong>Repo</strong> to upload them so they do not appear broken on GitHub.
+                <ul className="mt-1.5 max-h-28 list-disc space-y-0.5 overflow-y-auto pl-4 font-code text-[11px]">
+                  {missingPushImages.map((imgPath) => (
+                    <li key={imgPath} className="break-all">
+                      {imgPath}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1.5 text-[11px]">
+                  Drop the missing image file(s) into the editor or upload via <strong>Repo</strong> so they don&apos;t appear broken on GitHub.
                 </p>
               </div>
             )}
