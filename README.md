@@ -29,8 +29,8 @@
 
 <p align="center">
   <!-- 👇 IMAGE 1: Replace src="..." below with your image URL or ./assets/file.png -->
-  <img src="./assets/github-connected-home-page.png" alt="Custom Shield Builder &amp;amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right." width="100%" />
-  <br /><sub><b>Custom Shield Builder &amp;amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right.</b></sub>
+  <img src="./assets/github-connected-home-page.png" alt="Custom Shield Builder &amp;amp;amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right." width="100%" />
+  <br /><sub><b>Custom Shield Builder &amp;amp;amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right.</b></sub>
 </p>
 
 ## Custom Shields with 4,500+ Searchable Icons
@@ -57,14 +57,14 @@ Organize screenshots, banners, and side-by-side comparisons directly inside the 
 </td>
 <td align="center" width="50%">
   <!-- 👇 IMAGE 2: Replace src="..." below with your image URL or ./assets/file.png -->
-  <img src="./assets/dual image.png" alt="Present parallel comparisons or before/after views with independent repo pickers, custom width slider control, and paired captions." width="94%" />
+  <img src="./assets/dual-image.png" alt="Present parallel comparisons or before/after views with independent repo pickers, custom width slider control, and paired captions." width="94%" />
   <br /><sub><b>Present parallel comparisons or before/after views with independent repo pickers, custom width slider control, and paired captions.</b></sub>
 </td>
 </tr>
 <tr>
 <td align="center" width="50%">
   <!-- 👇 IMAGE 3: Replace src="..." below with your image URL or ./assets/file.png -->
-  <img src="./assets/3 image.png" alt="Arrange three balanced UI cards or workflow stages in a single responsive row with instant URL/Markdown extraction." width="94%" />
+  <img src="./assets/3-image.png" alt="Arrange three balanced UI cards or workflow stages in a single responsive row with instant URL/Markdown extraction." width="94%" />
   <br /><sub><b>Arrange three balanced UI cards or workflow stages in a single responsive row with instant URL/Markdown extraction.</b></sub>
 </td>
 <td align="center" width="50%">
