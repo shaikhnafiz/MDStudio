@@ -29,8 +29,8 @@
 
 <p align="center">
   <!-- 👇 IMAGE 1: Replace src="..." below with your image URL or ./assets/file.png -->
-  <img src="./assets/github-connected-home-page.png" alt="Custom Shield Builder &amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right." width="100%" />
-  <br /><sub><b>Custom Shield Builder &amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right.</b></sub>
+  <img src="./assets/github-connected-home-page.png" alt="Custom Shield Builder &amp;amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right." width="100%" />
+  <br /><sub><b>Custom Shield Builder &amp;amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right.</b></sub>
 </p>
 
 ## Custom Shields with 4,500+ Searchable Icons
