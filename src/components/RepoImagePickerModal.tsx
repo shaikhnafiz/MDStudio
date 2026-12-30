@@ -169,7 +169,8 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setUploadPanelOpen((v) => !v)}
-                className="squircle-sm inline-flex items-center gap-2 bg-[#059669] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#047857]"
+                style={{ color: '#ffffff' }}
+                className="squircle-sm inline-flex items-center gap-2 bg-[#059669] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#047857] hover:text-white"
               >
                 <Upload className="h-4 w-4" />
                 {uploadPanelOpen ? 'Close Upload' : 'Upload to Repo'}
@@ -222,7 +223,7 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
                         onClick={() => setUploadFolder(f === 'root' ? '' : f)}
                         className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                           isSelected
-                            ? 'bg-[#064E3B] text-white'
+                            ? 'bg-[#DCFCE7] font-bold text-[#064E3B] ring-1 ring-[#059669]'
                             : 'bg-white text-[#3F5B4D] ring-1 ring-[#CFE4D8] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
                         }`}
                       >
@@ -259,7 +260,8 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
                   type="button"
                   disabled={gh.uploadingImage}
                   onClick={() => fileInputRef.current?.click()}
-                  className="squircle-sm mt-2.5 inline-flex w-full items-center justify-center gap-2 bg-[#65A30D] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#4D7C0F] disabled:opacity-60"
+                  style={{ color: '#ffffff' }}
+                  className="squircle-sm mt-2.5 inline-flex w-full items-center justify-center gap-2 bg-[#65A30D] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#4D7C0F] hover:text-white disabled:opacity-60"
                 >
                   <Upload className="h-4 w-4" />
                   {gh.uploadingImage ? 'Uploading & Committing...' : 'Choose Image & Commit to Repo'}
@@ -298,7 +300,7 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
                   onClick={() => setActiveFolder(folder)}
                   className={`squircle-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition ${
                     activeFolder === folder
-                      ? 'bg-[#064E3B] text-white'
+                      ? 'border border-[#059669] bg-[#DCFCE7] font-bold text-[#064E3B]'
                       : 'border border-[#CFE4D8] bg-white text-[#3F5B4D] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
                   }`}
                 >

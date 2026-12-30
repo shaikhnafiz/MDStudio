@@ -282,9 +282,11 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                         style={{ width: `${numericWidth}%` }}
                         className="mx-auto max-h-full max-w-full object-contain"
                       />
-                      <div className="absolute inset-0 hidden items-center justify-center bg-black/45 text-xs font-semibold text-white group-hover/img:flex">
-                        <Upload className="mr-1.5 h-4 w-4" />
-                        Drop or click to change preview
+                      <div className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-black/35 backdrop-blur-[1px] group-hover/img:flex">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F241A]/95 px-3.5 py-2 text-xs font-semibold text-white shadow-lg ring-1 ring-white/20">
+                          <Upload className="h-4 w-4 text-[#4ADE80]" />
+                          <span>Drop or click to change preview</span>
+                        </span>
                       </div>
                     </>
                   )
