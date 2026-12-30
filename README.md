@@ -29,19 +29,30 @@
 
 <p align="center">
   <!-- 👇 IMAGE 1: Replace src="..." below with your image URL or ./assets/file.png -->
-  <img src="./assets/github-connected-home-page.png" alt="Custom Shield Builder &amp;amp;amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right." width="100%" />
-  <br /><sub><b>Custom Shield Builder &amp;amp;amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right.</b></sub>
+  <img src="./assets/github-connected-home-page.png" alt="Custom Shield Builder &amp;amp;amp;amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right." width="100%" />
+  <br /><sub><b>Custom Shield Builder &amp;amp;amp;amp;amp; Rich-Text Canvas: Craft pixel-crisp badges on the left while writing naturally on a distraction-free README canvas on the right.</b></sub>
 </p>
 
 ## Custom Shields with 4,500+ Searchable Icons
 
 Build badges that match your brand down to the hex code. Pick styles (`For The Badge`, `Flat Square`, `Flat`, `Plastic`, `Social`), customize badge and icon colors, and search thousands of icons right inside the studio without leaving your workflow.
 
-<p align="center">
+<div align="center">
+<table>
+<tr>
+<td align="center" width="50%">
   <!-- 👇 IMAGE 1: Replace src="..." below with your image URL or ./assets/file.png -->
   <img src="./assets/icon.png" alt="Search thousands of official technology, framework, cloud, and developer brand slugs with instant live badge previews." width="100%" />
   <br /><sub><b>Search thousands of official technology, framework, cloud, and developer brand slugs with instant live badge previews.</b></sub>
-</p>
+</td>
+<td align="center" width="50%">
+  <!-- 👇 IMAGE 2: Replace src="..." below with your image URL or ./assets/file.png -->
+  <img src="./assets/sheild-builder.png" alt="Sheild builder" width="100%" />
+  <br /><sub><b>Sheild builder</b></sub>
+</td>
+</tr>
+</table>
+</div>
 
 ## Flexible Image Grids & Width Control
 
@@ -91,8 +102,30 @@ Insert structured Markdown tables of any scale directly from the formatting tool
 ### Seamless GitHub Repository Integration
 
 - **Direct Public & Private Repo Sync:** Connect your GitHub account via OAuth and switch effortlessly between public and private repositories and branches.
+
+<div align="center">
+<table>
+<tr>
+<td align="center" width="50%">
+  <!-- 👇 IMAGE 1: Replace src="..." below with your image URL or ./assets/file.png -->
+  <img src="./assets/push-button.png" alt="Image 1" width="100%" />
+</td>
+<td align="center" width="50%">
+  <!-- 👇 IMAGE 2: Replace src="..." below with your image URL or ./assets/file.png -->
+  <img src="./assets/push-msg.png" alt="Image 2" width="100%" />
+</td>
+</tr>
+</table>
+</div>
+
 - **Automatic README Mounting:** Automatically detects and loads the existing `README.md` from your connected repository so you can refine it right away.
 - **Dynamic Repository Image Browser & Preview:** Indexes all images inside your repository dynamically, previews existing repository assets (including private repo images) inside the editor, and lets you upload new screenshots directly into any repo folder.
+
+<p align="center">
+  <!-- 👇 IMAGE 1: Replace src="..." below with your image URL or ./assets/file.png -->
+  <img src="./assets/repo-image.png" alt="Image 1" width="100%" />
+</p>
+
 - **One-Click Commit & Push:** Push your finalized `README.md` directly back to GitHub with a custom commit message without touching a terminal.
 
 ### Full README Writer & Beautifier
@@ -101,6 +134,13 @@ Insert structured Markdown tables of any scale directly from the formatting tool
 - **Write, Code & GitHub Preview Modes:** Switch fluidly between rich-text `Write`, editable Markdown/HTML `Code`, and an accurate GitHub `Light` / `Dark` `Preview`.
 - **Flexible Image Organization:** Arrange `1 Image`, `2-Col`, `3-Col`, or `2x2` showcase grids with drag-and-drop previews, optional captions, and a precision `1%` to `100%` width slider.
 - **Custom-Sized Markdown Tables:** Generate tables via an interactive `8x8` grid or custom row (`1 to 20`) and column (`1 to 12`) inputs with header row control.
+- **Easy GitHub alert:** Add necessary alert and callout 
+
+<p align="center">
+  <!-- 👇 IMAGE 1: Replace src="..." below with your image URL or ./assets/file.png -->
+  <img src="./assets/warnings.png" alt="Image 1" width="100%" />
+</p>
+
 - **Effortless Video & Demo Embeds:** Embed clean YouTube cover cards with customizable watch shields, autoplay GIF/WebP loops, or native GitHub video URLs.
 - **Drag-and-Drop Shield Organization:** Reorder shields freely by dragging, split rows with row breaks, adjust left, center, right, or vertical stack alignment, or move entire badge blocks anywhere in your document.
 - **Import, Copy & Export Anywhere:** Upload an existing `.md` file from your computer (or drop it right onto the canvas), copy clean Markdown or HTML in one click, or download a ready-to-ship `README.md`.
@@ -111,6 +151,21 @@ Insert structured Markdown tables of any scale directly from the formatting tool
 - **Editor Engine:** Tiptap (StarterKit, Table, Link, TextAlign, Custom NodeViews)
 - **Markdown & Sanitization:** Marked, DOMPurify
 - **Auth & Deployment:** GitHub OAuth Serverless Functions, Vite 6, Vercel
+
+#### Auto Tech Stack added with MDStudio
+
+<p align="center">
+  <img src="https://img.shields.io/badge/React-v19-20232a?style=flat&logo=react&logoColor=61DAFB" alt="React" />
+  <img src="https://img.shields.io/badge/Vite-v6-646CFF?style=flat&logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Tailwind__CSS-v4-06B6D4?style=flat&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/TypeScript-v5-3178C6?style=flat&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/JavaScript-ES2024-F7DF1E?style=flat&logo=javascript&logoColor=black" alt="JavaScript" />
+  <br />
+  <img src="https://img.shields.io/github/languages/top/shaikhnafiz/MDStudio?style=flat&color=3178c6&logo=codefactor&logoColor=white" alt="Top Language" />
+  <img src="https://img.shields.io/badge/Deployed__on-Vercel-000000?style=flat&logo=vercel&logoColor=white" alt="Vercel" />
+  <a href="https://github.com/shaikhnafiz/MDStudio/actions" target="_blank" rel="noreferrer"><img src="https://img.shields.io/github/actions/workflow/status/shaikhnafiz/MDStudio/update-stars.yml?style=flat&color=22c55e&logo=githubactions&logoColor=white" alt="GitHub Actions Status" /></a>
+  <a href="https://github.com/shaikhnafiz/MDStudio/commits" target="_blank" rel="noreferrer"><img src="https://img.shields.io/github/last-commit/shaikhnafiz/MDStudio?style=flat&color=8b5cf6&logo=git&logoColor=white" alt="Last Commit" /></a>
+</p>
 
 ## Getting Started
 
