@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   FolderOpen,
   FolderPlus,
@@ -132,7 +133,7 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#064E3B]/25 p-4 backdrop-blur-xs"
@@ -169,10 +170,9 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setUploadPanelOpen((v) => !v)}
-                style={{ color: '#ffffff' }}
-                className="squircle-sm inline-flex items-center gap-2 bg-[#059669] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#047857] hover:text-white"
+                className="squircle-sm inline-flex items-center gap-2 border border-[#059669] bg-[#ECFDF5] px-4 py-2 text-sm font-semibold text-[#065F46] shadow-xs transition hover:bg-[#DCFCE7]"
               >
-                <Upload className="h-4 w-4" />
+                <Upload className="h-4 w-4 text-[#059669]" />
                 {uploadPanelOpen ? 'Close Upload' : 'Upload to Repo'}
               </button>
             )}
@@ -260,10 +260,9 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
                   type="button"
                   disabled={gh.uploadingImage}
                   onClick={() => fileInputRef.current?.click()}
-                  style={{ color: '#ffffff' }}
-                  className="squircle-sm mt-2.5 inline-flex w-full items-center justify-center gap-2 bg-[#65A30D] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#4D7C0F] hover:text-white disabled:opacity-60"
+                  className="squircle-sm mt-2.5 inline-flex w-full items-center justify-center gap-2 border border-[#65A30D] bg-[#ECFCCB] px-4 py-2.5 text-sm font-semibold text-[#365314] shadow-xs transition hover:bg-[#D9F99D] disabled:opacity-60"
                 >
-                  <Upload className="h-4 w-4" />
+                  <Upload className="h-4 w-4 text-[#4D7C0F]" />
                   {gh.uploadingImage ? 'Uploading & Committing...' : 'Choose Image & Commit to Repo'}
                 </button>
               </div>
@@ -369,6 +368,7 @@ export const RepoImagePickerModal: React.FC<RepoImagePickerModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

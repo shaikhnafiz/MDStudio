@@ -129,7 +129,7 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                   onClick={() => handleLayoutChange(opt.id)}
                   className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
                     layout === opt.id
-                      ? 'border-[#059669] bg-[#059669] text-white'
+                      ? 'border-[#059669] bg-[#DCFCE7] text-[#064E3B]'
                       : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#065F46]'
                   }`}
                 >
@@ -282,9 +282,9 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
                         style={{ width: `${numericWidth}%` }}
                         className="mx-auto max-h-full max-w-full object-contain"
                       />
-                      <div className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-black/35 backdrop-blur-[1px] group-hover/img:flex">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F241A]/95 px-3.5 py-2 text-xs font-semibold text-white shadow-lg ring-1 ring-white/20">
-                          <Upload className="h-4 w-4 text-[#4ADE80]" />
+                      <div className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-black/25 backdrop-blur-[1px] group-hover/img:flex">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#10B981] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#064E3B] shadow-lg">
+                          <Upload className="h-4 w-4 text-[#059669]" />
                           <span>Drop or click to change preview</span>
                         </span>
                       </div>
