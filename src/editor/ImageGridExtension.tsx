@@ -28,7 +28,7 @@ import {
 } from '../utils/githubRepoStore';
 import {
   getLocalPreview,
-  registerLocalPreview,
+  registerLocalAssetDrop,
   subscribeLocalPreviews,
 } from '../utils/localPreviewStore';
 import { extractCleanMediaUrl } from '../utils/tiptapMarkdown';
@@ -88,12 +88,10 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
 
   const handleLocalFile = (slotId: string, file: File) => {
     if (!file.type.startsWith('image/')) return;
-    const objUrl = URL.createObjectURL(file);
-    const repoPath = `./assets/${file.name}`;
-    registerLocalPreview(repoPath, objUrl);
-    setLocalPreviews((prev) => ({ ...prev, [slotId]: objUrl }));
+    const { relPath, previewUrl } = registerLocalAssetDrop(file, 'assets');
+    setLocalPreviews((prev) => ({ ...prev, [slotId]: previewUrl }));
     updateSlot(slotId, {
-      src: repoPath,
+      src: relPath,
     });
   };
 
@@ -386,7 +384,10 @@ const ImageGridNodeView: React.FC<NodeViewProps> = ({
       <div className="squircle-sm mt-4 flex items-start gap-2.5 border border-[#E2E8F0] bg-white px-4 py-3 text-sm leading-relaxed text-[#334155]">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
         <span>
-          <strong>Note:</strong> Local dropped files are for <strong>initial preview only</strong>. Connect your GitHub repo above and use <strong>Repo</strong> to upload directly into any folder, or paste an image URL / relative path like <code className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-semibold text-[#047857]">./assets/image.png</code>.
+          <strong>Note:</strong>{' '}
+          {gh.selectedRepo
+            ? 'Dropped local images are automatically uploaded to assets/ when you Push to GitHub, or use Repo to browse/upload directly.'
+            : 'Dropped images preview locally and auto-upload to assets/ when you connect a repo & Push to GitHub, or paste any image URL.'}
         </span>
       </div>
 

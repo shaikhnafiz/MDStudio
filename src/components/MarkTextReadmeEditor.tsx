@@ -79,6 +79,11 @@ import {
   useGitHubRepoState,
 } from '../utils/githubRepoStore';
 import { extractHeadingNavItems } from '../utils/headingSlug';
+import {
+  findMissingRelativeImages,
+  getPendingUploadFilesForMarkdown,
+  registerLocalAssetDrop,
+} from '../utils/localPreviewStore';
 import { createEmptyImageSlot } from '../utils/readmeBlocks';
 import { createUid } from '../utils/shieldUrl';
 import {
@@ -175,6 +180,7 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   const [pushResult, setPushResult] = useState<{
     ok?: boolean;
     commitUrl?: string;
+    uploadedImages?: number;
     error?: string;
   } | null>(null);
 
@@ -842,11 +848,29 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
     setPushResult(null);
     const res = await pushReadmeToRepo(markdownText, commitMessage);
     if (res.ok) {
-      setPushResult({ ok: true, commitUrl: res.commitUrl });
+      setPushResult({
+        ok: true,
+        commitUrl: res.commitUrl,
+        uploadedImages: res.uploadedImages,
+      });
     } else {
       setPushResult({ ok: false, error: res.error || 'Push failed.' });
     }
   };
+
+  const pendingPushImages = useMemo(
+    () => (pushModalOpen ? getPendingUploadFilesForMarkdown(markdownText) : []),
+    [pushModalOpen, markdownText]
+  );
+
+  const missingPushImages = useMemo(() => {
+    if (!pushModalOpen) return [];
+    return findMissingRelativeImages(
+      markdownText,
+      gh.repoImages.map((img) => img.path),
+      gh.repoReadme?.path || 'README.md'
+    );
+  }, [pushModalOpen, markdownText, gh.repoImages, gh.repoReadme?.path]);
 
   const codeLineCount = useMemo(
     () => Math.max(1, markdownText.split('\n').length),
@@ -969,16 +993,53 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       onDragOver={(e) => {
         e.preventDefault();
         const items = Array.from(e.dataTransfer.items || []);
-        const hasImage = items.some((it) => it.type.startsWith('image/'));
-        if (!hasImage) setIsDraggingFile(true);
+        const hasSupportedFile = items.some(
+          (it) => it.kind === 'file'
+        );
+        if (hasSupportedFile) setIsDraggingFile(true);
       }}
       onDragLeave={() => setIsDraggingFile(false)}
       onDrop={(e) => {
         e.preventDefault();
         setIsDraggingFile(false);
-        const file = e.dataTransfer.files?.[0];
-        if (file && isMarkdownTextFile(file)) {
-          loadMarkdownFile(file);
+        const files = Array.from(e.dataTransfer.files || []);
+        const mdFile = files.find((f) => isMarkdownTextFile(f));
+        if (mdFile) {
+          loadMarkdownFile(mdFile);
+          return;
+        }
+        const imgFiles = files.filter((f) => f.type.startsWith('image/'));
+        if (imgFiles.length > 0 && editor) {
+          const slots = imgFiles.slice(0, 4).map((f, idx) => {
+            const { relPath } = registerLocalAssetDrop(f, 'assets');
+            return {
+              ...createEmptyImageSlot(idx),
+              src: relPath,
+            };
+          });
+          const layout =
+            slots.length === 1
+              ? '1-col'
+              : slots.length === 3
+                ? '3-col'
+                : slots.length >= 4
+                  ? '2x2'
+                  : '2-col';
+          editor
+            .chain()
+            .focus()
+            .insertContent({
+              type: 'imageGrid',
+              attrs: {
+                layout,
+                mode: 'html-table',
+                align: 'center',
+                showCaptions: true,
+                slots,
+              },
+            })
+            .run();
+          setViewMode('write');
         }
       }}
     >
@@ -2444,9 +2505,41 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
               />
             </div>
 
+            {pendingPushImages.length > 0 && (
+              <div className="squircle-sm border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-xs text-[#065F46]">
+                <p className="font-bold">
+                  Auto-uploading {pendingPushImages.length} dropped image
+                  {pendingPushImages.length > 1 ? 's' : ''} before pushing README:
+                </p>
+                <p className="mt-1 font-code break-all text-[11px]">
+                  {pendingPushImages.map((p) => p.relPath).join(', ')}
+                </p>
+              </div>
+            )}
+
+            {missingPushImages.length > 0 && (
+              <div className="squircle-sm border border-[#FDE68A] bg-[#FFFBEB] p-3 text-xs text-[#92400E]">
+                <p className="font-bold">
+                  Warning: {missingPushImages.length} relative image
+                  {missingPushImages.length > 1 ? 's' : ''} not found in repo or local drops:
+                </p>
+                <p className="mt-1 font-code break-all text-[11px]">
+                  {missingPushImages.join(', ')}
+                </p>
+                <p className="mt-1 text-[11px]">
+                  Re-drop the image file(s) or use <strong>Repo</strong> to upload them so they do not appear broken on GitHub.
+                </p>
+              </div>
+            )}
+
             {pushResult?.ok && (
               <div className="squircle-sm border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-xs text-[#065F46]">
-                <p className="font-bold">Committed &amp; pushed successfully!</p>
+                <p className="font-bold">
+                  Committed &amp; pushed successfully!
+                  {pushResult.uploadedImages
+                    ? ` (${pushResult.uploadedImages} image${pushResult.uploadedImages > 1 ? 's' : ''} uploaded)`
+                    : ''}
+                </p>
                 {pushResult.commitUrl && (
                   <a
                     href={pushResult.commitUrl}

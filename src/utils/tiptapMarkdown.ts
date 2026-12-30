@@ -154,6 +154,12 @@ function getPlaceholderForSlot(slotNum: number): string {
   return `https://placehold.co/640x360/faf7f2/90620a.png?text=IMAGE+${idx}+%28Replace+src+in+README%29`;
 }
 
+function toSafeImgSrc(src: string): string {
+  const trimmed = src.trim();
+  if (!trimmed) return trimmed;
+  return /\s/.test(trimmed) ? trimmed.replace(/\s+/g, '%20') : trimmed;
+}
+
 function serializeImageGridAttrs(attrs: Record<string, unknown>): string {
   const layout = (attrs.layout as ImageGridLayout) || '2-col';
   const mode = (attrs.mode as ImageGridMode) || 'html-table';
@@ -163,7 +169,7 @@ function serializeImageGridAttrs(attrs: Record<string, unknown>): string {
   const slots = (attrs.slots as ImageSlot[]) || [];
 
   const resolveSrc = (s: ImageSlot, slotNum: number) =>
-    s.src?.trim() || getPlaceholderForSlot(slotNum);
+    s.src?.trim() ? toSafeImgSrc(s.src) : getPlaceholderForSlot(slotNum);
   const resolveAlt = (s: ImageSlot, slotNum: number) =>
     s.caption?.trim() || s.alt?.trim() || `Image ${slotNum}`;
 
@@ -912,7 +918,12 @@ export function markdownToTiptapHtml(markdown: string): string {
           caption: capMatch ? capMatch[1].replace(/<[^>]+>/g, '').trim() : '',
           linkUrl: '',
         };
-        const align = alignAttr === 'left' ? 'left' : 'center';
+        const align =
+          alignAttr === 'left'
+            ? 'left'
+            : alignAttr === 'right'
+              ? 'right'
+              : 'center';
         const width = widthMatch?.[1] || '100%';
         return `<div data-type="image-grid" data-layout="1-col" data-mode="html-table" data-align="${align}" data-width="${escapeHtml(width)}" data-captions="true" data-slots="${encodeAttrJson([slot])}"></div>`;
       }
@@ -969,7 +980,12 @@ export function markdownToTiptapHtml(markdown: string): string {
       if (slots.length >= 2) {
         const layout: ImageGridLayout =
           slots.length === 3 ? '3-col' : slots.length >= 4 ? '2x2' : '2-col';
-        const align = alignAttr === 'left' ? 'left' : 'center';
+        const align =
+          alignAttr === 'left'
+            ? 'left'
+            : alignAttr === 'right'
+              ? 'right'
+              : 'center';
         return `<div data-type="image-grid" data-layout="${layout}" data-mode="html-table" data-align="${align}" data-width="${escapeHtml(detectedWidth)}" data-captions="true" data-slots="${encodeAttrJson(slots.slice(0, 4))}"></div>`;
       }
       return full;
@@ -1042,6 +1058,43 @@ export function markdownToTiptapHtml(markdown: string): string {
           continue;
         }
       }
+
+      // Preserve standalone Markdown image ![alt](src) or <img> tag as a 1-col ImageGrid so Tiptap never drops it
+      const standaloneMdImg = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)$/);
+      if (standaloneMdImg && !isShieldUrl(standaloneMdImg[2])) {
+        const slot: ImageSlot = {
+          id: createUid('slot'),
+          src: standaloneMdImg[2].trim(),
+          alt: standaloneMdImg[1].trim() || 'Image',
+          caption: '',
+          linkUrl: '',
+        };
+        rebuiltLines.push(
+          `<div data-type="image-grid" data-layout="1-col" data-mode="markdown-table" data-align="left" data-width="100%" data-captions="true" data-slots="${encodeAttrJson([slot])}"></div>`
+        );
+        continue;
+      }
+
+      const standaloneHtmlImg = trimmed.match(/^<img\s+([^>]*?)\/?>$/i);
+      if (standaloneHtmlImg) {
+        const imgSrc = extractTagAttr(standaloneHtmlImg[1], 'src');
+        if (imgSrc && !isShieldUrl(imgSrc)) {
+          const imgAlt = extractTagAttr(standaloneHtmlImg[1], 'alt') || 'Image';
+          const imgWidth = extractTagAttr(standaloneHtmlImg[1], 'width') || '100%';
+          const slot: ImageSlot = {
+            id: createUid('slot'),
+            src: imgSrc,
+            alt: imgAlt,
+            caption: '',
+            linkUrl: '',
+          };
+          rebuiltLines.push(
+            `<div data-type="image-grid" data-layout="1-col" data-mode="html-table" data-align="center" data-width="${escapeHtml(imgWidth)}" data-captions="true" data-slots="${encodeAttrJson([slot])}"></div>`
+          );
+          continue;
+        }
+      }
+
       rebuiltLines.push(line);
     }
   }

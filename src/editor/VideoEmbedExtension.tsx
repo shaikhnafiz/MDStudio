@@ -28,7 +28,7 @@ import {
 } from '../utils/githubRepoStore';
 import {
   getLocalPreview,
-  registerLocalPreview,
+  registerLocalAssetDrop,
   subscribeLocalPreviews,
 } from '../utils/localPreviewStore';
 import { buildShieldImageUrl } from '../utils/shieldUrl';
@@ -115,11 +115,9 @@ const VideoEmbedNodeView: React.FC<NodeViewProps> = ({
   );
 
   const handleLocalFile = (file: File) => {
-    const objUrl = URL.createObjectURL(file);
-    const repoPath = `./assets/${file.name}`;
-    registerLocalPreview(repoPath, objUrl);
-    setLocalPreview(objUrl);
-    updateAttributes({ url: repoPath });
+    const { relPath, previewUrl } = registerLocalAssetDrop(file, 'assets');
+    setLocalPreview(previewUrl);
+    updateAttributes({ url: relPath });
   };
 
   const inputCls =
