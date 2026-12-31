@@ -91,6 +91,8 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
   const [result, setResult] = useState<DetectedRepoStack | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showOptionalStats, setShowOptionalStats] = useState(false);
+  const [showLanguagePercent, setShowLanguagePercent] = useState(true);
+  const [showScannedFiles, setShowScannedFiles] = useState(false);
 
   const runScan = async (targetRepo: string, branch?: string) => {
     if (!targetRepo.trim()) {
@@ -113,6 +115,7 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
       ]);
       setSelectedIds(recommendedIds);
       setShowOptionalStats(false);
+      setShowScannedFiles(false);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to analyze repository.'
@@ -164,10 +167,14 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
     });
   };
 
-  const applyStyle = (item: ShieldItem): ShieldItem => ({
-    ...item,
-    style,
-  });
+  const applyBadgeOptions = (item: ShieldItem): ShieldItem => {
+    const pct = showLanguagePercent ? result?.badgePercentMap[item.id] : undefined;
+    return {
+      ...item,
+      style,
+      ...(pct ? { message: pct } : {}),
+    };
+  };
 
   const recommendedBadges = result
     ? [...result.dynamicBadges, ...result.techBadges]
@@ -181,7 +188,7 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
     : [];
   const chosenBadges = allBadges
     .filter((b) => selectedIds.has(b.id))
-    .map(applyStyle);
+    .map(applyBadgeOptions);
 
   const selectedOptionalCount = result
     ? result.optionalDynamicBadges.filter((b) => selectedIds.has(b.id)).length
@@ -225,12 +232,7 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
               </h2>
             </div>
             <p className="mt-1 text-sm text-[#527362]">
-              Analyzes GitHub languages, manifests (<code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">package.json</code>,{' '}
-              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">pyproject.toml</code>,{' '}
-              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">Cargo.toml</code>,{' '}
-              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">go.mod</code>,{' '}
-              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">pom.xml</code>,{' '}
-              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">pubspec.yaml</code>), &amp; workflows.
+              Detect languages, tech stack, and GitHub stats from any repository.
             </p>
           </div>
           <button
@@ -329,18 +331,30 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
                 </div>
               )}
 
-              {/* Scanned Branch & Files */}
-              <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="inline-flex items-center gap-1 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-code text-[11px] font-semibold text-[#065F46]">
-                  <GitBranch className="h-3 w-3" />
-                  {result.repoFullName}@{result.branch}
-                </span>
-                {result.scannedFiles.length > 0 && (
-                  <>
-                    <span className="ml-1 inline-flex items-center gap-1 font-semibold text-[#3F5B4D]">
-                      <FileCode2 className="h-3.5 w-3.5 text-[#059669]" />
-                      Scanned:
-                    </span>
+              {/* Scanned Branch & Compact File Count */}
+              <div className="space-y-1.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-code text-[11px] font-semibold text-[#065F46]">
+                    <GitBranch className="h-3 w-3" />
+                    {result.repoFullName}@{result.branch}
+                  </span>
+                  {result.scannedFiles.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowScannedFiles((v) => !v)}
+                      title={result.scannedFiles.join(', ')}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#F8FCFA] px-2 py-0.5 text-[11px] font-medium text-[#527362] transition hover:border-[#CFE4D8] hover:text-[#065F46]"
+                    >
+                      <FileCode2 className="h-3 w-3 text-[#059669]" />
+                      <span>
+                        {result.scannedFiles.length}{' '}
+                        {result.scannedFiles.length === 1 ? 'file' : 'files'} scanned
+                      </span>
+                    </button>
+                  )}
+                </div>
+                {showScannedFiles && result.scannedFiles.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
                     {result.scannedFiles.map((f) => (
                       <span
                         key={f}
@@ -349,7 +363,7 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
                         {f}
                       </span>
                     ))}
-                  </>
+                  </div>
                 )}
               </div>
 
@@ -504,28 +518,46 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
                   <div className="space-y-3">
                     {result.techGroups.map((group) => (
                       <div key={group.category}>
-                        <div className="mb-1.5 flex items-center justify-between">
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-[#3F5B4D]">
                             {group.category}{' '}
                             <span className="text-[#84A393]">
                               ({group.badges.length})
                             </span>
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => toggleBatch(group.badges)}
-                            className="text-[11px] font-semibold text-[#059669] hover:underline"
-                          >
-                            {group.badges.every((b) => selectedIds.has(b.id))
-                              ? 'Deselect'
-                              : 'Select'}
-                          </button>
+                          <div className="flex items-center gap-2.5">
+                            {group.category === 'Language' &&
+                              Object.keys(result.badgePercentMap).length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setShowLanguagePercent((v) => !v)
+                                  }
+                                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold transition ${
+                                    showLanguagePercent
+                                      ? 'border-[#10B981] bg-[#ECFDF5] text-[#065F46]'
+                                      : 'border-[#CBD5E1] bg-white text-[#64748B] hover:text-[#334155]'
+                                  }`}
+                                >
+                                  {showLanguagePercent ? 'Showing %' : 'Show %'}
+                                </button>
+                              )}
+                            <button
+                              type="button"
+                              onClick={() => toggleBatch(group.badges)}
+                              className="text-[11px] font-semibold text-[#059669] hover:underline"
+                            >
+                              {group.badges.every((b) => selectedIds.has(b.id))
+                                ? 'Deselect'
+                                : 'Select'}
+                            </button>
+                          </div>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           {group.badges.map((badge) => (
                             <BadgeToggleChip
                               key={badge.id}
-                              badge={badge}
+                              badge={applyBadgeOptions(badge)}
                               active={selectedIds.has(badge.id)}
                               style={style}
                               onToggle={toggleBadge}

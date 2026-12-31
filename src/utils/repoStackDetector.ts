@@ -37,6 +37,7 @@ export interface DetectedRepoStack {
   branch: string;
   scannedFiles: string[];
   languageBreakdown: LanguageStat[];
+  badgePercentMap: Record<string, string>;
   dynamicBadges: ShieldItem[];
   optionalDynamicBadges: ShieldItem[];
   techBadges: ShieldItem[];
@@ -1179,10 +1180,8 @@ export async function detectRepoStack(
       color: LANGUAGE_COLORS[name] || '#64748B',
     }));
 
-  // Keep languages >= 1% (or always keep the top language) to avoid 0.1% script noise
-  const repoLanguages = languageBreakdown
-    .filter((l, idx) => idx === 0 || l.percent >= 1.0)
-    .map((l) => l.name);
+  // Include all languages reported by GitHub /languages so Language badges match the breakdown
+  const repoLanguages = languageBreakdown.map((l) => l.name);
 
   const scannedFiles: string[] = [];
   const manifests: ParsedManifests = {
@@ -1571,6 +1570,7 @@ export async function detectRepoStack(
 
   // Match Tech Stack Rules
   const techBadges: ShieldItem[] = [];
+  const badgePercentMap: Record<string, string> = {};
   const categoryMap = new Map<TechCategory, ShieldItem[]>();
   const matchedIds = new Set<string>();
 
@@ -1693,6 +1693,15 @@ export async function detectRepoStack(
         alt: rule.title,
       };
       techBadges.push(badge);
+      if (rule.category === 'Language' && rule.languages) {
+        const langStat = languageBreakdown.find((l) =>
+          rule.languages!.includes(l.name)
+        );
+        if (langStat) {
+          badgePercentMap[badge.id] =
+            langStat.percent > 0 ? `${langStat.percent}%` : '<0.1%';
+        }
+      }
       const groupList = categoryMap.get(rule.category) || [];
       groupList.push(badge);
       categoryMap.set(rule.category, groupList);
@@ -1711,6 +1720,7 @@ export async function detectRepoStack(
     branch,
     scannedFiles: Array.from(new Set(scannedFiles)),
     languageBreakdown,
+    badgePercentMap,
     dynamicBadges,
     optionalDynamicBadges,
     techBadges,
