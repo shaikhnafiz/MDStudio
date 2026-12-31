@@ -30,6 +30,13 @@ export interface ShieldItem {
   alt?: string;
 }
 
+export interface AutoStackMeta {
+  repoFullName: string;
+  branch?: string;
+  style: ShieldStyle;
+  showLanguagePercent: boolean;
+}
+
 export type ImageGridLayout = '1-col' | '2-col' | '3-col' | '2x2';
 export type ImageGridMode = 'html-table' | 'html-inline' | 'markdown-table';
 

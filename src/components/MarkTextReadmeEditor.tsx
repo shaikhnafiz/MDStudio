@@ -73,7 +73,7 @@ import { SectionNavbarExtension } from '../editor/SectionNavbarExtension';
 import { ShieldRowExtension } from '../editor/ShieldRowExtension';
 import { VideoEmbedExtension } from '../editor/VideoEmbedExtension';
 import { README_TEMPLATES } from '../data/presets';
-import { Alignment, CodeFormat, ShieldItem } from '../types/studio';
+import { Alignment, AutoStackMeta, CodeFormat, ShieldItem } from '../types/studio';
 import {
   pushReadmeToRepo,
   useGitHubRepoState,
@@ -92,7 +92,10 @@ import {
 } from '../utils/tiptapMarkdown';
 import { BlockHandleOverlay } from './BlockHandleOverlay';
 import { MarkdownPreview } from './MarkdownPreview';
-import { RepoStackDetectorModal } from './RepoStackDetectorModal';
+import {
+  EditingAutoStackState,
+  RepoStackDetectorModal,
+} from './RepoStackDetectorModal';
 import { TableFloatingControls } from './TableFloatingControls';
 import { CustomTooltip } from './ui/CustomTooltip';
 
@@ -159,6 +162,8 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
   const [slashAlertSubOpen, setSlashAlertSubOpen] = useState(false);
   const [slashAlertTop, setSlashAlertTop] = useState(40);
   const [stackDetectorOpen, setStackDetectorOpen] = useState(false);
+  const [editingStackSection, setEditingStackSection] =
+    useState<EditingAutoStackState | null>(null);
   const [tablePickerOpen, setTablePickerOpen] = useState(false);
   const [tableHover, setTableHover] = useState<{ rows: number; cols: number } | null>(null);
   const [tableRows, setTableRows] = useState(3);
@@ -547,7 +552,10 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
         label: 'Auto-Detect Repo Stack',
         shortcut: 'Scan',
         icon: Github,
-        action: () => setStackDetectorOpen(true),
+        action: () => {
+          setEditingStackSection(null);
+          setStackDetectorOpen(true);
+        },
       },
     ],
     []
@@ -592,7 +600,12 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       SectionNavbarExtension,
       ImageGridExtension,
       VideoEmbedExtension,
-      ShieldRowExtension,
+      ShieldRowExtension.configure({
+        onEditAutoStack: (payload) => {
+          setEditingStackSection(payload);
+          setStackDetectorOpen(true);
+        },
+      }),
     ],
     content: markdownToTiptapHtml(markdownText),
     editorProps: {
@@ -1928,7 +1941,10 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
           <CustomTooltip label="Auto-Detect Repo Stack Badges" position="bottom">
             <button
               type="button"
-              onClick={() => setStackDetectorOpen(true)}
+              onClick={() => {
+                setEditingStackSection(null);
+                setStackDetectorOpen(true);
+              }}
               className="squircle-sm flex items-center gap-1.5 border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-1.5 text-[13px] font-semibold text-[#065F46] transition hover:border-[#059669] hover:bg-[#DCFCE7]"
             >
               <Github className="h-4 w-4 text-[#059669]" />
@@ -2426,8 +2442,12 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
       {/* Auto-Detect Repo Stack Modal */}
       <RepoStackDetectorModal
         open={stackDetectorOpen}
-        onClose={() => setStackDetectorOpen(false)}
-        onInsertBadges={(badges) => {
+        editingSection={editingStackSection}
+        onClose={() => {
+          setStackDetectorOpen(false);
+          setEditingStackSection(null);
+        }}
+        onInsertBadges={(badges: ShieldItem[], meta: AutoStackMeta) => {
           if (!editor || badges.length === 0) return;
           editor
             .chain()
@@ -2438,7 +2458,27 @@ export const MarkTextReadmeEditor: React.FC<MarkTextReadmeEditorProps> = ({
                 items: badges.map((b) => ({ ...b, id: createUid('sh') })),
                 align: trayAlign,
                 format: trayFormat,
+                autoStackMeta: meta,
               },
+            })
+            .run();
+        }}
+        onUpdateBadges={(pos, badges: ShieldItem[], meta: AutoStackMeta) => {
+          if (!editor || badges.length === 0) return;
+          editor
+            .chain()
+            .focus()
+            .command(({ tr, state }) => {
+              const targetNode = state.doc.nodeAt(pos);
+              if (!targetNode || targetNode.type.name !== 'shieldRow') {
+                return false;
+              }
+              tr.setNodeMarkup(pos, undefined, {
+                ...targetNode.attrs,
+                items: badges.map((b) => ({ ...b, id: createUid('sh') })),
+                autoStackMeta: meta,
+              });
+              return true;
             })
             .run();
         }}

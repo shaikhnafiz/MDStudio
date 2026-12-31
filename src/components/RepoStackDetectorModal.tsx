@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -9,10 +9,11 @@ import {
   GitBranch,
   Github,
   Loader2,
+  RefreshCw,
   Search,
   X,
 } from 'lucide-react';
-import { ShieldItem, ShieldStyle } from '../types/studio';
+import { AutoStackMeta, ShieldItem, ShieldStyle } from '../types/studio';
 import { useGitHubRepoState } from '../utils/githubRepoStore';
 import {
   DetectedRepoStack,
@@ -21,10 +22,22 @@ import {
 import { buildShieldImageUrl } from '../utils/shieldUrl';
 import { CustomSelect, SelectOption } from './ui/CustomSelect';
 
+export interface EditingAutoStackState {
+  pos: number;
+  items: ShieldItem[];
+  autoStackMeta: AutoStackMeta;
+}
+
 interface RepoStackDetectorModalProps {
   open: boolean;
+  editingSection?: EditingAutoStackState | null;
   onClose: () => void;
-  onInsertBadges: (items: ShieldItem[]) => void;
+  onInsertBadges: (items: ShieldItem[], meta: AutoStackMeta) => void;
+  onUpdateBadges?: (
+    pos: number,
+    items: ShieldItem[],
+    meta: AutoStackMeta
+  ) => void;
 }
 
 const STYLE_OPTIONS: SelectOption[] = [
@@ -33,6 +46,13 @@ const STYLE_OPTIONS: SelectOption[] = [
   { value: 'flat', label: 'Flat' },
   { value: 'plastic', label: 'Plastic' },
 ];
+
+function getBadgeMatchKey(item: ShieldItem): string {
+  if (item.kind === 'dynamic-github') {
+    return `dyn:${item.dynamicEndpoint || ''}::${item.dynamicExtra || ''}`.toLowerCase();
+  }
+  return `stat:${item.alt || item.title || item.label}`.toLowerCase();
+}
 
 interface BadgeToggleChipProps {
   badge: ShieldItem;
@@ -80,47 +100,138 @@ const BadgeToggleChip: React.FC<BadgeToggleChipProps> = ({
 
 export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
   open,
+  editingSection,
   onClose,
   onInsertBadges,
+  onUpdateBadges,
 }) => {
   const gh = useGitHubRepoState();
   const [repoInput, setRepoInput] = useState('');
   const [style, setStyle] = useState<ShieldStyle>('for-the-badge');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [result, setResult] = useState<DetectedRepoStack | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showOptionalStats, setShowOptionalStats] = useState(false);
   const [showLanguagePercent, setShowLanguagePercent] = useState(true);
   const [showScannedFiles, setShowScannedFiles] = useState(false);
 
-  const runScan = async (targetRepo: string, branch?: string) => {
+  const knownBadgeKeysRef = useRef<Set<string>>(new Set());
+  const selectedKeysRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!result) return;
+    const all = [
+      ...result.dynamicBadges,
+      ...result.optionalDynamicBadges,
+      ...result.techBadges,
+    ];
+    selectedKeysRef.current = new Set(
+      all.filter((b) => selectedIds.has(b.id)).map(getBadgeMatchKey)
+    );
+  }, [result, selectedIds]);
+
+  const runScan = async (
+    targetRepo: string,
+    branch?: string,
+    options?: {
+      matchExistingItems?: ShieldItem[];
+      isSync?: boolean;
+      overrideStyle?: ShieldStyle;
+    }
+  ) => {
     if (!targetRepo.trim()) {
       setError('Enter owner/repo or a GitHub URL.');
       return;
     }
     setLoading(true);
     setError(null);
+    setSyncMessage(null);
     try {
+      const scanStyle = options?.overrideStyle || style;
       const detected = await detectRepoStack(
         targetRepo,
         branch,
         gh.token,
-        style
+        scanStyle
       );
+
+      const allDetected = [
+        ...detected.dynamicBadges,
+        ...detected.optionalDynamicBadges,
+        ...detected.techBadges,
+      ];
+
+      let nextSelected: Set<string>;
+      let hasSelectedOptional = false;
+
+      if (options?.matchExistingItems) {
+        const existingKeys = new Set(
+          options.matchExistingItems
+            .filter((i) => i.kind !== 'break')
+            .map(getBadgeMatchKey)
+        );
+        const matched = allDetected
+          .filter((b) => existingKeys.has(getBadgeMatchKey(b)))
+          .map((b) => b.id);
+        nextSelected =
+          matched.length > 0
+            ? new Set(matched)
+            : new Set([
+                ...detected.dynamicBadges.map((b) => b.id),
+                ...detected.techBadges.map((b) => b.id),
+              ]);
+        hasSelectedOptional = detected.optionalDynamicBadges.some((b) =>
+          nextSelected.has(b.id)
+        );
+      } else if (options?.isSync && result) {
+        const prevSelectedKeys = selectedKeysRef.current;
+        const prevKnownKeys = knownBadgeKeysRef.current;
+        nextSelected = new Set<string>();
+        let newlyAddedCount = 0;
+
+        for (const b of allDetected) {
+          const key = getBadgeMatchKey(b);
+          const isRecommended =
+            detected.dynamicBadges.some((d) => d.id === b.id) ||
+            detected.techBadges.some((t) => t.id === b.id);
+
+          if (prevSelectedKeys.has(key)) {
+            nextSelected.add(b.id);
+          } else if (isRecommended && !prevKnownKeys.has(key)) {
+            // Auto-include newly added repo technologies/badges on Sync
+            nextSelected.add(b.id);
+            newlyAddedCount++;
+          }
+        }
+        hasSelectedOptional = detected.optionalDynamicBadges.some((b) =>
+          nextSelected.has(b.id)
+        );
+        setSyncMessage(
+          newlyAddedCount > 0
+            ? `Synced with latest repo data (+${newlyAddedCount} new detected)`
+            : 'Synced with latest repo data'
+        );
+      } else {
+        nextSelected = new Set<string>([
+          ...detected.dynamicBadges.map((b) => b.id),
+          ...detected.techBadges.map((b) => b.id),
+        ]);
+      }
+
+      knownBadgeKeysRef.current = new Set(allDetected.map(getBadgeMatchKey));
       setResult(detected);
-      const recommendedIds = new Set<string>([
-        ...detected.dynamicBadges.map((b) => b.id),
-        ...detected.techBadges.map((b) => b.id),
-      ]);
-      setSelectedIds(recommendedIds);
-      setShowOptionalStats(false);
+      setSelectedIds(nextSelected);
+      setShowOptionalStats(hasSelectedOptional);
       setShowScannedFiles(false);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to analyze repository.'
       );
-      setResult(null);
+      if (!options?.isSync) {
+        setResult(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -128,12 +239,28 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    setSyncMessage(null);
+    setError(null);
+
+    if (editingSection) {
+      const { autoStackMeta, items } = editingSection;
+      setRepoInput(autoStackMeta.repoFullName);
+      setStyle(autoStackMeta.style || 'for-the-badge');
+      setShowLanguagePercent(autoStackMeta.showLanguagePercent ?? true);
+      void runScan(autoStackMeta.repoFullName, autoStackMeta.branch, {
+        matchExistingItems: items,
+        overrideStyle: autoStackMeta.style || 'for-the-badge',
+      });
+      return;
+    }
+
     const connected = gh.selectedRepo?.full_name;
     if (connected) {
       setRepoInput(connected);
+      setShowLanguagePercent(true);
       void runScan(connected, gh.selectedBranch);
     }
-  }, [open, gh.selectedRepo?.full_name, gh.selectedBranch]);
+  }, [open, editingSection, gh.selectedRepo?.full_name, gh.selectedBranch]);
 
   useEffect(() => {
     if (!open) return;
@@ -145,6 +272,8 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
   }, [open, onClose]);
 
   if (!open) return null;
+
+  const isEditMode = Boolean(editingSection && onUpdateBadges);
 
   const toggleBadge = (id: string) => {
     setSelectedIds((prev) => {
@@ -205,10 +334,31 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
         )
       : 0;
 
-  const handleInsert = () => {
-    if (chosenBadges.length === 0) return;
-    onInsertBadges(chosenBadges);
+  const handleSaveOrInsert = () => {
+    if (chosenBadges.length === 0 || !result) return;
+    const meta: AutoStackMeta = {
+      repoFullName: result.repoFullName,
+      branch: result.branch,
+      style,
+      showLanguagePercent,
+    };
+    if (editingSection && onUpdateBadges) {
+      onUpdateBadges(editingSection.pos, chosenBadges, meta);
+    } else {
+      onInsertBadges(chosenBadges, meta);
+    }
     onClose();
+  };
+
+  const resolveTargetBranch = () => {
+    const trimmed = repoInput.trim();
+    if (editingSection && trimmed === editingSection.autoStackMeta.repoFullName) {
+      return editingSection.autoStackMeta.branch;
+    }
+    if (gh.selectedRepo?.full_name === trimmed) {
+      return gh.selectedBranch;
+    }
+    return undefined;
   };
 
   return (
@@ -228,7 +378,7 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
                 <Github className="h-4 w-4" />
               </span>
               <h2 className="font-editorial text-xl font-bold text-[#0F1F18]">
-                Auto-Detect Repo Stack
+                {isEditMode ? 'Edit & Sync Repo Stack' : 'Auto-Detect Repo Stack'}
               </h2>
             </div>
             <p className="mt-1 text-sm text-[#527362]">
@@ -244,16 +394,17 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
           </button>
         </div>
 
-        {/* Repo Input & Style Controls */}
+        {/* Repo Input, Style & Scan/Sync Controls */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void runScan(
-              repoInput,
-              gh.selectedRepo?.full_name === repoInput.trim()
-                ? gh.selectedBranch
-                : undefined
-            );
+            const isSameLoaded =
+              Boolean(result) &&
+              result?.repoFullName.toLowerCase() ===
+                repoInput.trim().toLowerCase();
+            void runScan(repoInput, resolveTargetBranch(), {
+              isSync: isSameLoaded,
+            });
           }}
           className="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-12"
         >
@@ -283,10 +434,20 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
           >
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isEditMode ? (
+              <RefreshCw className="h-4 w-4" />
             ) : (
               <Search className="h-4 w-4" />
             )}
-            <span>{loading ? 'Scanning...' : 'Scan Repo'}</span>
+            <span>
+              {loading
+                ? isEditMode
+                  ? 'Syncing...'
+                  : 'Scanning...'
+                : isEditMode
+                  ? 'Sync Repo'
+                  : 'Scan Repo'}
+            </span>
           </button>
         </form>
 
@@ -310,14 +471,14 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
             </div>
           )}
 
-          {loading && (
+          {loading && !result && (
             <div className="squircle flex flex-col items-center justify-center border border-[#E6F4EC] bg-[#F8FCFA] py-12 text-sm font-medium text-[#527362]">
               <Loader2 className="mb-2 h-7 w-7 animate-spin text-[#059669]" />
               Analyzing repository languages, files &amp; dependencies...
             </div>
           )}
 
-          {result && !loading && (
+          {result && (
             <>
               {/* Repo Summary + Warnings */}
               {result.warnings.length > 0 && (
@@ -331,34 +492,61 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
                 </div>
               )}
 
-              {/* Scanned Branch & Compact File Count */}
+              {syncMessage && (
+                <div className="squircle-sm flex items-center gap-2 border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2 text-xs font-semibold text-[#065F46]">
+                  <Check className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>{syncMessage}</span>
+                </div>
+              )}
+
+              {/* Scanned Branch, Compact File Count & Quick Sync */}
               <div className="space-y-1.5 text-xs">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-code text-[11px] font-semibold text-[#065F46]">
-                    <GitBranch className="h-3 w-3" />
-                    {result.repoFullName}@{result.branch}
-                  </span>
-                  {result.scannedFiles.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowScannedFiles((v) => !v)}
-                      title={result.scannedFiles.join(', ')}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#F8FCFA] px-2 py-0.5 text-[11px] font-medium text-[#527362] transition hover:border-[#CFE4D8] hover:text-[#065F46]"
-                    >
-                      <FileCode2 className="h-3 w-3 text-[#059669]" />
-                      <span>
-                        {result.scannedFiles.length}{' '}
-                        {result.scannedFiles.length === 1 ? 'file' : 'files'} scanned
-                      </span>
-                    </button>
-                  )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1 font-code text-xs font-semibold text-[#065F46]">
+                      <GitBranch className="h-3.5 w-3.5" />
+                      {result.repoFullName}@{result.branch}
+                    </span>
+                    {result.scannedFiles.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowScannedFiles((v) => !v)}
+                        title={result.scannedFiles.join(', ')}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FCFA] px-2.5 py-1 text-xs font-medium text-[#527362] transition hover:border-[#CFE4D8] hover:text-[#065F46]"
+                      >
+                        <FileCode2 className="h-3.5 w-3.5 text-[#059669]" />
+                        <span>
+                          {result.scannedFiles.length}{' '}
+                          {result.scannedFiles.length === 1 ? 'file' : 'files'} scanned
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() =>
+                      void runScan(result.repoFullName, result.branch, {
+                        isSync: true,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#CFE4D8] bg-white px-2.5 py-1 text-xs font-semibold text-[#065F46] transition hover:bg-[#ECFDF5] disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 text-[#059669] ${
+                        loading ? 'animate-spin' : ''
+                      }`}
+                    />
+                    <span>{loading ? 'Syncing...' : 'Sync'}</span>
+                  </button>
                 </div>
                 {showScannedFiles && result.scannedFiles.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-0.5">
                     {result.scannedFiles.map((f) => (
                       <span
                         key={f}
-                        className="rounded-md border border-[#D5E9DD] bg-[#F2FBF6] px-2 py-0.5 font-code text-[11px] font-semibold text-[#065F46]"
+                        className="rounded-md border border-[#D5E9DD] bg-[#F2FBF6] px-2 py-0.5 font-code text-xs font-semibold text-[#065F46]"
                       >
                         {f}
                       </span>
@@ -370,7 +558,7 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
               {/* Language Breakdown Bar */}
               {topLanguages.length > 0 && (
                 <div className="squircle-sm border border-[#E6F4EC] bg-[#F8FCFA] p-3">
-                  <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#527362]">
+                  <div className="mb-2 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#527362]">
                     <span>Repository Languages</span>
                     <span>{result.languageBreakdown.length} detected</span>
                   </div>
@@ -431,7 +619,7 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
                     <button
                       type="button"
                       onClick={() => toggleBatch(result.dynamicBadges)}
-                      className="text-[11px] font-semibold text-[#059669] hover:underline"
+                      className="text-xs font-semibold text-[#059669] hover:underline"
                     >
                       {result.dynamicBadges.every((b) => selectedIds.has(b.id))
                         ? 'Deselect'
@@ -470,7 +658,7 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
                         More Repo Stats ({result.optionalDynamicBadges.length})
                       </span>
                       {selectedOptionalCount > 0 && (
-                        <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold normal-case text-[#065F46]">
+                        <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-bold normal-case text-[#065F46]">
                           {selectedOptionalCount} selected
                         </span>
                       )}
@@ -479,7 +667,7 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleBatch(result.optionalDynamicBadges)}
-                        className="text-[11px] font-semibold text-[#059669] hover:underline"
+                        className="text-xs font-semibold text-[#059669] hover:underline"
                       >
                         {result.optionalDynamicBadges.every((b) =>
                           selectedIds.has(b.id)
@@ -525,27 +713,40 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
                               ({group.badges.length})
                             </span>
                           </span>
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex items-center gap-3">
                             {group.category === 'Language' &&
                               Object.keys(result.badgePercentMap).length > 0 && (
                                 <button
                                   type="button"
+                                  role="switch"
+                                  aria-checked={showLanguagePercent}
                                   onClick={() =>
                                     setShowLanguagePercent((v) => !v)
                                   }
-                                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold transition ${
-                                    showLanguagePercent
-                                      ? 'border-[#10B981] bg-[#ECFDF5] text-[#065F46]'
-                                      : 'border-[#CBD5E1] bg-white text-[#64748B] hover:text-[#334155]'
-                                  }`}
+                                  className="inline-flex items-center gap-2 text-xs font-semibold text-[#3F5B4D] transition hover:text-[#065F46]"
                                 >
-                                  {showLanguagePercent ? 'Showing %' : 'Show %'}
+                                  <span>Show %</span>
+                                  <span
+                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                                      showLanguagePercent
+                                        ? 'bg-[#059669]'
+                                        : 'bg-[#CBD5E1]'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                                        showLanguagePercent
+                                          ? 'translate-x-[18px]'
+                                          : 'translate-x-[3px]'
+                                      }`}
+                                    />
+                                  </span>
                                 </button>
                               )}
                             <button
                               type="button"
                               onClick={() => toggleBatch(group.badges)}
-                              className="text-[11px] font-semibold text-[#059669] hover:underline"
+                              className="text-xs font-semibold text-[#059669] hover:underline"
                             >
                               {group.badges.every((b) => selectedIds.has(b.id))
                                 ? 'Deselect'
@@ -620,11 +821,13 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
             <button
               type="button"
               disabled={chosenBadges.length === 0}
-              onClick={handleInsert}
+              onClick={handleSaveOrInsert}
               className="squircle-sm inline-flex items-center gap-1.5 bg-[#059669] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#047857] disabled:opacity-50"
             >
               <Github className="h-4 w-4" />
-              Insert {chosenBadges.length} Badges
+              {isEditMode
+                ? `Update Section (${chosenBadges.length})`
+                : `Insert ${chosenBadges.length} Badges`}
             </button>
           </div>
         </div>
