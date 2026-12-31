@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
+  ChevronDown,
+  ChevronRight,
   FileCode2,
   FolderGit2,
+  GitBranch,
   Github,
   Loader2,
   Search,
@@ -30,6 +34,50 @@ const STYLE_OPTIONS: SelectOption[] = [
   { value: 'plastic', label: 'Plastic' },
 ];
 
+interface BadgeToggleChipProps {
+  badge: ShieldItem;
+  active: boolean;
+  style: ShieldStyle;
+  onToggle: (id: string) => void;
+}
+
+const BadgeToggleChip: React.FC<BadgeToggleChipProps> = ({
+  badge,
+  active,
+  style,
+  onToggle,
+}) => {
+  const url = buildShieldImageUrl({ ...badge, style });
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(badge.id)}
+      title={badge.title}
+      className={`squircle-sm flex items-center gap-2 border px-2.5 py-2 transition ${
+        active
+          ? 'border-[#10B981] bg-[#ECFDF5]'
+          : 'border-[#E2E8F0] bg-white opacity-60 hover:opacity-95'
+      }`}
+    >
+      <span
+        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+          active
+            ? 'border-[#059669] bg-[#059669] text-white'
+            : 'border-[#CBD5E1] bg-white'
+        }`}
+      >
+        {active && <Check className="h-3 w-3" />}
+      </span>
+      <img
+        src={url}
+        alt={badge.title}
+        className="max-h-6 select-none"
+        draggable={false}
+      />
+    </button>
+  );
+};
+
 export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
   open,
   onClose,
@@ -42,6 +90,7 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DetectedRepoStack | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showOptionalStats, setShowOptionalStats] = useState(false);
 
   const runScan = async (targetRepo: string, branch?: string) => {
     if (!targetRepo.trim()) {
@@ -58,11 +107,12 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
         style
       );
       setResult(detected);
-      const allIds = new Set<string>([
+      const recommendedIds = new Set<string>([
         ...detected.dynamicBadges.map((b) => b.id),
         ...detected.techBadges.map((b) => b.id),
       ]);
-      setSelectedIds(allIds);
+      setSelectedIds(recommendedIds);
+      setShowOptionalStats(false);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to analyze repository.'
@@ -102,17 +152,51 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
     });
   };
 
+  const toggleBatch = (badges: ShieldItem[]) => {
+    const allSelected = badges.every((b) => selectedIds.has(b.id));
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const b of badges) {
+        if (allSelected) next.delete(b.id);
+        else next.add(b.id);
+      }
+      return next;
+    });
+  };
+
   const applyStyle = (item: ShieldItem): ShieldItem => ({
     ...item,
     style,
   });
 
-  const allBadges = result
+  const recommendedBadges = result
     ? [...result.dynamicBadges, ...result.techBadges]
+    : [];
+  const allBadges = result
+    ? [
+        ...result.dynamicBadges,
+        ...result.optionalDynamicBadges,
+        ...result.techBadges,
+      ]
     : [];
   const chosenBadges = allBadges
     .filter((b) => selectedIds.has(b.id))
     .map(applyStyle);
+
+  const selectedOptionalCount = result
+    ? result.optionalDynamicBadges.filter((b) => selectedIds.has(b.id)).length
+    : 0;
+
+  const topLanguages = result ? result.languageBreakdown.slice(0, 6) : [];
+  const otherLangPercent =
+    result && result.languageBreakdown.length > 6
+      ? Math.max(
+          0,
+          Math.round(
+            (100 - topLanguages.reduce((sum, l) => sum + l.percent, 0)) * 10
+          ) / 10
+        )
+      : 0;
 
   const handleInsert = () => {
     if (chosenBadges.length === 0) return;
@@ -141,11 +225,12 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
               </h2>
             </div>
             <p className="mt-1 text-sm text-[#527362]">
-              Scans <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">package.json</code>,{' '}
-              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">requirements.txt</code>,{' '}
+              Analyzes GitHub languages, manifests (<code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">package.json</code>,{' '}
+              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">pyproject.toml</code>,{' '}
               <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">Cargo.toml</code>,{' '}
-              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">go.mod</code>, &amp;{' '}
-              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">LICENSE</code> to suggest badges automatically.
+              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">go.mod</code>,{' '}
+              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">pom.xml</code>,{' '}
+              <code className="rounded bg-[#F2FBF6] px-1 text-xs font-semibold text-[#065F46]">pubspec.yaml</code>), &amp; workflows.
             </p>
           </div>
           <button
@@ -226,115 +311,229 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
           {loading && (
             <div className="squircle flex flex-col items-center justify-center border border-[#E6F4EC] bg-[#F8FCFA] py-12 text-sm font-medium text-[#527362]">
               <Loader2 className="mb-2 h-7 w-7 animate-spin text-[#059669]" />
-              Analyzing repository files &amp; dependencies...
+              Analyzing repository languages, files &amp; dependencies...
             </div>
           )}
 
           {result && !loading && (
             <>
-              {result.scannedFiles.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#3F5B4D]">
-                    <FileCode2 className="h-3.5 w-3.5 text-[#059669]" />
-                    Detected from:
-                  </span>
-                  {result.scannedFiles.map((f) => (
-                    <span
-                      key={f}
-                      className="rounded-md border border-[#D5E9DD] bg-[#F2FBF6] px-2 py-0.5 font-code text-[11px] font-semibold text-[#065F46]"
-                    >
-                      {f}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Dynamic Repo Badges */}
-              {result.dynamicBadges.length > 0 && (
-                <div>
-                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#527362]">
-                    Dynamic GitHub Badges ({result.dynamicBadges.length})
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {result.dynamicBadges.map((badge) => {
-                      const active = selectedIds.has(badge.id);
-                      const url = buildShieldImageUrl(applyStyle(badge));
-                      return (
-                        <button
-                          key={badge.id}
-                          type="button"
-                          onClick={() => toggleBadge(badge.id)}
-                          className={`squircle-sm flex items-center gap-2 border px-2.5 py-2 transition ${
-                            active
-                              ? 'border-[#10B981] bg-[#ECFDF5]'
-                              : 'border-[#E2E8F0] bg-white opacity-55 hover:opacity-90'
-                          }`}
-                        >
-                          <span
-                            className={`flex h-4 w-4 items-center justify-center rounded border ${
-                              active
-                                ? 'border-[#059669] bg-[#059669] text-white'
-                                : 'border-[#CBD5E1] bg-white'
-                            }`}
-                          >
-                            {active && <Check className="h-3 w-3" />}
-                          </span>
-                          <img
-                            src={url}
-                            alt={badge.title}
-                            className="max-h-6 select-none"
-                            draggable={false}
-                          />
-                        </button>
-                      );
-                    })}
+              {/* Repo Summary + Warnings */}
+              {result.warnings.length > 0 && (
+                <div className="squircle-sm flex items-start gap-2 border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs font-medium text-[#92400E]">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
+                  <div className="space-y-0.5">
+                    {result.warnings.map((w, i) => (
+                      <p key={i}>{w}</p>
+                    ))}
                   </div>
                 </div>
               )}
 
-              {/* Detected Tech Stack Badges */}
+              {/* Scanned Branch & Files */}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="inline-flex items-center gap-1 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-code text-[11px] font-semibold text-[#065F46]">
+                  <GitBranch className="h-3 w-3" />
+                  {result.repoFullName}@{result.branch}
+                </span>
+                {result.scannedFiles.length > 0 && (
+                  <>
+                    <span className="ml-1 inline-flex items-center gap-1 font-semibold text-[#3F5B4D]">
+                      <FileCode2 className="h-3.5 w-3.5 text-[#059669]" />
+                      Scanned:
+                    </span>
+                    {result.scannedFiles.map((f) => (
+                      <span
+                        key={f}
+                        className="rounded-md border border-[#D5E9DD] bg-[#F2FBF6] px-2 py-0.5 font-code text-[11px] font-semibold text-[#065F46]"
+                      >
+                        {f}
+                      </span>
+                    ))}
+                  </>
+                )}
+              </div>
+
+              {/* Language Breakdown Bar */}
+              {topLanguages.length > 0 && (
+                <div className="squircle-sm border border-[#E6F4EC] bg-[#F8FCFA] p-3">
+                  <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#527362]">
+                    <span>Repository Languages</span>
+                    <span>{result.languageBreakdown.length} detected</span>
+                  </div>
+                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                    {topLanguages.map((lang) => (
+                      <div
+                        key={lang.name}
+                        style={{
+                          width: `${Math.max(lang.percent, 0.8)}%`,
+                          backgroundColor: lang.color,
+                        }}
+                        title={`${lang.name}: ${lang.percent}%`}
+                      />
+                    ))}
+                    {otherLangPercent > 0 && (
+                      <div
+                        style={{
+                          width: `${otherLangPercent}%`,
+                          backgroundColor: '#94A3B8',
+                        }}
+                        title={`Other: ${otherLangPercent}%`}
+                      />
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                    {topLanguages.map((lang) => (
+                      <span
+                        key={lang.name}
+                        className="inline-flex items-center gap-1.5 text-xs text-[#334155]"
+                      >
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: lang.color }}
+                        />
+                        <span className="font-semibold text-[#0F1F18]">
+                          {lang.name}
+                        </span>
+                        <span className="text-[#64748B]">{lang.percent}%</span>
+                      </span>
+                    ))}
+                    {otherLangPercent > 0 && (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#94A3B8]" />
+                        <span>Other {otherLangPercent}%</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Core Dynamic Repo Badges */}
+              {result.dynamicBadges.length > 0 && (
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#527362]">
+                      Dynamic GitHub Badges ({result.dynamicBadges.length})
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => toggleBatch(result.dynamicBadges)}
+                      className="text-[11px] font-semibold text-[#059669] hover:underline"
+                    >
+                      {result.dynamicBadges.every((b) => selectedIds.has(b.id))
+                        ? 'Deselect'
+                        : 'Select all'}
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {result.dynamicBadges.map((badge) => (
+                      <BadgeToggleChip
+                        key={badge.id}
+                        badge={badge}
+                        active={selectedIds.has(badge.id)}
+                        style={style}
+                        onToggle={toggleBadge}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Optional Dynamic Repo Stats */}
+              {result.optionalDynamicBadges.length > 0 && (
+                <div className="squircle-sm border border-[#E6F4EC] bg-[#F8FCFA]/60 px-3 py-2.5">
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setShowOptionalStats((v) => !v)}
+                      className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#527362] hover:text-[#065F46]"
+                    >
+                      {showOptionalStats ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        More Repo Stats ({result.optionalDynamicBadges.length})
+                      </span>
+                      {selectedOptionalCount > 0 && (
+                        <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold normal-case text-[#065F46]">
+                          {selectedOptionalCount} selected
+                        </span>
+                      )}
+                    </button>
+                    {showOptionalStats && (
+                      <button
+                        type="button"
+                        onClick={() => toggleBatch(result.optionalDynamicBadges)}
+                        className="text-[11px] font-semibold text-[#059669] hover:underline"
+                      >
+                        {result.optionalDynamicBadges.every((b) =>
+                          selectedIds.has(b.id)
+                        )
+                          ? 'Deselect'
+                          : 'Select all'}
+                      </button>
+                    )}
+                  </div>
+                  {showOptionalStats && (
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {result.optionalDynamicBadges.map((badge) => (
+                        <BadgeToggleChip
+                          key={badge.id}
+                          badge={badge}
+                          active={selectedIds.has(badge.id)}
+                          style={style}
+                          onToggle={toggleBadge}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Categorized Tech Stack Badges */}
               <div>
                 <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#527362]">
                   Detected Tech Stack ({result.techBadges.length})
                 </h3>
-                {result.techBadges.length === 0 ? (
+                {result.techGroups.length === 0 ? (
                   <p className="text-xs text-[#64748B]">
-                    No matching package/framework manifests found in this repository.
+                    No matching package/framework manifests or languages found in this repository.
                   </p>
                 ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {result.techBadges.map((badge) => {
-                      const active = selectedIds.has(badge.id);
-                      const url = buildShieldImageUrl(applyStyle(badge));
-                      return (
-                        <button
-                          key={badge.id}
-                          type="button"
-                          onClick={() => toggleBadge(badge.id)}
-                          className={`squircle-sm flex items-center gap-2 border px-2.5 py-2 transition ${
-                            active
-                              ? 'border-[#10B981] bg-[#ECFDF5]'
-                              : 'border-[#E2E8F0] bg-white opacity-55 hover:opacity-90'
-                          }`}
-                        >
-                          <span
-                            className={`flex h-4 w-4 items-center justify-center rounded border ${
-                              active
-                                ? 'border-[#059669] bg-[#059669] text-white'
-                                : 'border-[#CBD5E1] bg-white'
-                            }`}
-                          >
-                            {active && <Check className="h-3 w-3" />}
+                  <div className="space-y-3">
+                    {result.techGroups.map((group) => (
+                      <div key={group.category}>
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span className="text-xs font-semibold text-[#3F5B4D]">
+                            {group.category}{' '}
+                            <span className="text-[#84A393]">
+                              ({group.badges.length})
+                            </span>
                           </span>
-                          <img
-                            src={url}
-                            alt={badge.title}
-                            className="max-h-6 select-none"
-                            draggable={false}
-                          />
-                        </button>
-                      );
-                    })}
+                          <button
+                            type="button"
+                            onClick={() => toggleBatch(group.badges)}
+                            className="text-[11px] font-semibold text-[#059669] hover:underline"
+                          >
+                            {group.badges.every((b) => selectedIds.has(b.id))
+                              ? 'Deselect'
+                              : 'Select'}
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {group.badges.map((badge) => (
+                            <BadgeToggleChip
+                              key={badge.id}
+                              badge={badge}
+                              active={selectedIds.has(badge.id)}
+                              style={style}
+                              onToggle={toggleBadge}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -344,9 +543,19 @@ export const RepoStackDetectorModal: React.FC<RepoStackDetectorModalProps> = ({
 
         {/* Footer Actions */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6F4EC] pt-4">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {result && allBadges.length > 0 && (
               <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedIds(new Set(recommendedBadges.map((b) => b.id)))
+                  }
+                  className="text-xs font-semibold text-[#059669] hover:underline"
+                >
+                  Select Recommended
+                </button>
+                <span className="text-[#CBD5E1]">·</span>
                 <button
                   type="button"
                   onClick={() =>
